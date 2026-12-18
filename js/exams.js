@@ -8,7 +8,7 @@ function sheet(ex,fn){
   (ex.qs||[]).forEach((q,i)=>{
     if(q.sec){close();out+=`<div class="sech">${rich(q.sec)}</div>`}
     const pid=q.pid&&ps[q.pid]?q.pid:null;
-    if(pid!==open){close();if(pid){const p=ps[pid];out+=`<div class="pg"><div class="psg"><div class="psg-in">${p.title?`<h4>${inl(p.title)}</h4>`:''}${String(p.text||'').split(/\n+/).map(x=>`<p>${rich(x)}</p>`).join('')}</div></div><div class="pq">`;open=pid}}
+    if(pid!==open){close();if(pid){const p=ps[pid];out+=`<div class="pg"><div class="psg"><div class="psg-in">${p.title?`<h4>${inl(p.title)}</h4>`:''}${paras(p.text)}</div></div><div class="pq">`;open=pid}}
     out+=fn(q,i);
   });
   close();return out;
@@ -36,25 +36,6 @@ function softRender(){
   if(S.view==='vocab'&&(S.vedit||S.vs?.mode==='fc'||S.vs?.mode==='test'))return;
   if(busy())return;
   render();
-}
-
-/* student: list */
-function vList(){
-  const all=S.exams.filter(e=>e.open||S.teacher);const {bar,list}=sGradeBar(all);
-  app.innerHTML=`
-  <div class="me">
-    <label><div class="lbl">Họ và tên học sinh</div><input id="me-name" value="${esc(S.me.name)}" placeholder="Nguyễn Văn An" autocomplete="name"></label>
-    <label><div class="lbl">Lớp</div><input id="me-cls" value="${esc(S.me.cls)}" placeholder="10A1"></label>
-  </div>
-  <div class="sec"><h2>Đề đang mở</h2><span class="muted small">${list.length} đề</span></div>${bar}
-  ${list.length?`<div class="grid">${list.map(e=>{const s=mySub(e.id);const sc=s&&score(e,s);
-    return `<div class="card">
-      <div class="row">${exFolder(e)?`<span class="tag">${esc(fName(exFolder(e)))}</span>`:''}${e.subject?`<span class="tag">${esc(e.subject)}</span>`:''}${!e.open?'<span class="tag r">Đang ẩn với học sinh</span>':''}</div>
-      <h3>${esc(e.title||'Đề chưa đặt tên')}</h3>
-      <div class="muted small">${(e.qs||[]).length} câu · ${+e.minutes?e.minutes+' phút':'không giới hạn thời gian'}${e.grade?' · '+esc(e.grade):''}</div>
-      ${s?`<div><span class="pen">${num(sc.ten)}/10</span> <span class="muted small">${sc.pending?'· còn '+sc.pending+' câu chờ chấm':'· đã chấm'}</span></div>`:''}
-      <div class="row">${s?`<button class="btn" data-act="see" data-id="${esc(e.id)}">Xem bài đã chấm</button>${e.retry?`<button class="btn ghost" data-act="take" data-id="${esc(e.id)}">Làm lại</button>`:''}`:`<button class="btn" data-act="take" data-id="${esc(e.id)}">Bắt đầu làm bài</button>`}</div>
-    </div>`}).join('')}</div>`:`<div class="empty">${S.loaded?(S.teacher?'Chưa có đề nào. Mở thẻ <b>Soạn đề</b> để thêm đề đầu tiên.':'Thầy cô chưa mở đề nào. Hãy quay lại sau nhé.'):'Đang tải danh sách đề…'}</div>`}`;
 }
 
 /* student: take */
@@ -124,7 +105,7 @@ function qResult(ex,q,i,sub,showKey,who){
   return `<div class="q">${mk}
     <div class="row" style="justify-content:space-between"><div><span class="qn">Câu ${esc(qNo(q,i))}</span> <span class="muted small">· ${q.err?'Tìm lỗi sai':TYPES[q.type]}${q.tag?' · '+esc(q.tag):''}</span></div><span class="small"><b>${sc==null?'chờ chấm':num(sc*p)}</b> / ${num(p)} điểm</span></div>
     <div class="qt">${rich(q.text)}</div>${your}
-    ${showKey&&q.exp?`<div class="exp"><b>Giải thích:</b> ${esc(q.exp)}</div>`:''}
+    ${showKey&&q.exp?`<div class="exp"><b>Giải thích:</b> ${rich(q.exp)}</div>`:''}
     ${rv?.note?`<div class="pen">✎ ${esc(rv.note)}</div>`:''}
     ${sc!=null&&sc<1&&who==='me'?thLink(q.tag):''}
     ${canAI?`<div class="row" style="margin-top:8px"><button class="btn ghost sm" data-act="ai" data-ex="${esc(ex.id)}" data-q="${esc(q.id)}" data-who="${esc(who)}">${q.type==='short'||q.type==='essay'?'AI chấm gợi ý & chữa lỗi':'AI giải thích vì sao sai'}</button></div>`:''}
@@ -299,7 +280,7 @@ function qEdit(q,i,n){
     <span style="flex:1"></span><button class="x" data-act="up" data-qi="${i}" ${i?'':'disabled'} aria-label="Lên">↑</button><button class="x" data-act="down" data-qi="${i}" ${i<n-1?'':'disabled'} aria-label="Xuống">↓</button><button class="x" data-act="delQ" data-qi="${i}" aria-label="Xóa câu">🗑</button></div>
     <textarea data-qi="${i}" data-f="text" rows="2" placeholder="Nội dung câu hỏi (gạch chân: __từ__ · in đậm: **từ**)">${esc(q.text)}</textarea>
     ${body}
-    <div class="f2"><label><div class="lbl">Giải thích / lời giải (hiện cho học sinh sau khi nộp)</div><input data-qi="${i}" data-f="exp" value="${esc(q.exp)}"></label>
+    <div class="f2"><label><div class="lbl">Giải thích / lời giải (hiện cho học sinh sau khi nộp)</div><textarea data-qi="${i}" data-f="exp" rows="2">${esc(q.exp)}</textarea></label>
     <label><div class="lbl">Chủ đề / kỹ năng (để theo dõi tiến bộ)</div><input data-qi="${i}" data-f="tag" value="${esc(q.tag||'')}" list="tagList" placeholder="vd. Thì hiện tại hoàn thành"></label></div>
     <details${q.sec||q.pid?' open':''}><summary class="small muted">Phần &amp; bài đọc</summary><div class="f2" style="margin-top:8px">
       <label><div class="lbl">Hướng dẫn phần (hiện ngay trước câu này)</div><input data-qi="${i}" data-f="sec" value="${esc(q.sec)}" placeholder="Questions 31–35: Choose a suitable word…"></label>

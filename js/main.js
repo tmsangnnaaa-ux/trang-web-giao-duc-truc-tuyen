@@ -7,7 +7,7 @@ document.addEventListener('click',async ev=>{
   const act=b.dataset.act,id=b.dataset.id,qi=+b.dataset.qi,E=S.edit;
   if(ACT[act])return ACT[act](b,ev);
   switch(act){
-    case 'take':{const ex=exById(id);if(!S.me.name.trim()){toast('Em nhập họ tên trước khi làm bài nhé.');$('#me-name')?.focus();return}if(!(ex.qs||[]).length){toast('Đề chưa có câu hỏi.');return}if(mySub(id)&&!(await ask('Làm lại sẽ thay thế bài cũ. Tiếp tục?','Làm lại')))return;startTake(id);break}
+    case 'take':{const ex=exById(id);if(!S.me.name.trim()){if(S.teacher){S.me.name='Giáo viên (làm thử)'}else{toast('Em nhập họ tên trước khi làm bài nhé.');$('#me-name')?.focus();return}}if(!(ex.qs||[]).length){toast('Đề chưa có câu hỏi.');return}if(mySub(id)&&!(await ask('Làm lại sẽ thay thế bài cũ. Tiếp tục?','Làm lại')))return;startTake(id);break}
     case 'see':S.sv={mode:'result',eid:id};render();scrollTo(0,0);break;
     case 'home':S.sv={mode:'list'};render();break;
     case 'leave':saveDraft();S.sv={mode:'list'};render();toast('Đã lưu nháp trên máy này.');break;
@@ -20,8 +20,8 @@ document.addEventListener('click',async ev=>{
     case 'addP':E.passages.push({id:rid(),title:'',text:''});rerenderEdit();break;
     case 'delP':{const p=E.passages[+b.dataset.pi];if(await ask('Xóa bài đọc này? Các câu thuộc bài đọc vẫn được giữ.','Xóa')){E.qs.forEach(q=>{if(q.pid===p.id)q.pid=null});E.passages.splice(+b.dataset.pi,1);rerenderEdit()}break}
     case 'aiSolve':aiSolve();break;
-    case 'edit':{const e=exById(id);S.edit=JSON.parse(JSON.stringify(e));S.edit.passages=S.edit.passages||[];S.impMsg='';S.dirty=false;render();scrollTo(0,0);break}
-    case 'dup':{const e=JSON.parse(JSON.stringify(exById(id)));e.id=null;e.title+=' (bản sao)';e.open=false;e.qs.forEach(q=>q.id=rid());S.edit=e;S.dirty=true;render();break}
+    case 'edit':{const e=exById(id);S.view='editor';S.edit=JSON.parse(JSON.stringify(e));S.edit.passages=S.edit.passages||[];S.impMsg='';S.dirty=false;render();scrollTo(0,0);break}
+    case 'dup':{S.view='editor';const e=JSON.parse(JSON.stringify(exById(id)));e.id=null;e.title+=' (bản sao)';e.open=false;e.qs.forEach(q=>q.id=rid());S.edit=e;S.dirty=true;render();break}
     case 'toggle':{const e=exById(id);try{await db.doc('exams/'+id).update({open:!e.open});toast(e.open?'Đã ẩn đề.':'Đã mở đề cho học sinh.')}catch(x){toast('Chưa lưu được.')}break}
     case 'delEx':{const e=exById(id);if(await ask(`Xóa hẳn đề “${e.title}”? Bài nộp của học sinh vẫn được giữ nhưng không xem được nữa.`,'Xóa đề')){try{await db.doc('exams/'+id).delete();toast('Đã xóa đề.')}catch(x){toast('Chưa xóa được.')}}break}
     case 'addQ':E.qs.push(blankQ(b.dataset.t));rerenderQs();document.querySelectorAll('#qs .eq')[E.qs.length-1]?.scrollIntoView({block:'center'});break;
@@ -92,7 +92,7 @@ addEventListener('claude:export',e=>{if(S.view==='results'&&S.teacher){const ex=
 
 /* ---------- boot ---------- */
 function start(d){
-  if(d&&d.view){Object.assign(S,{view:d.view,sv:d.sv||S.sv,ans:d.ans||{},start:d.start||0,edit:d.edit||null,dirty:!!d.dirty,resEx:d.resEx||null,rv:d.rv||null,rvDraft:d.rvDraft||null,prac:d.prac||null,stu:d.stu||null,cls:d.cls||'',th:d.th||null,thEdit:d.thEdit||null,vs:d.vs||null,fold:d.fold||"",vedit:d.vedit||null,fc:d.fc||null,vt:d.vt||null})}
+  if(d&&d.view){Object.assign(S,{view:d.view,sv:d.sv||S.sv,ans:d.ans||{},start:d.start||0,edit:d.edit||null,dirty:!!d.dirty,resEx:d.resEx||null,rv:d.rv||null,rvDraft:d.rvDraft||null,prac:d.prac||null,stu:d.stu||null,cls:d.cls||'',th:d.th||null,thEdit:d.thEdit||null,vs:d.vs||null,fold:d.fold??null,vedit:d.vedit||null,fc:d.fc||null,vt:d.vt||null})}
   render();
   window.claude?.hot?.snapshot?.(()=>({view:S.view,sv:S.sv,ans:S.ans,start:S.start,edit:S.edit,dirty:S.dirty,resEx:S.resEx,rv:S.rv,rvDraft:S.rvDraft,prac:S.prac,stu:S.stu,cls:S.cls,th:S.th,thEdit:S.thEdit,vs:S.vs,vedit:S.vedit,fc:S.fc,vt:S.vt,fold:S.fold}));
   connect();

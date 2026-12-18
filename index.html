@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Phòng thi trực tuyến</title>
-<meta name="claude:search" content="Trang học và thi trực tuyến cho lớp học: giáo viên đăng đề (tải file Word, khung đề thi tốt nghiệp THPT 2026 và đánh giá năng lực, trắc nghiệm, đúng/sai, tìm lỗi sai, bài đọc), chuyên đề lý thuyết và bộ từ vựng theo chủ đề. Đề được xếp theo thư mục Lớp 6 đến Lớp 12, giáo viên thêm, đổi tên, xóa thư mục con. Học sinh làm bài, được chấm ngay, xem lại lý thuyết, học flashcard ôn ngắt quãng và làm mini test từ vựng. Giao diện tông xanh bạc hà, kem và hồng đất, chữ có chân thanh lịch, tờ bài thi kẻ dòng với lề hồng; giống Google Forms kết hợp Quizlet và Anki.">
+<meta name="claude:search" content="Trang học và thi trực tuyến cho lớp học: giáo viên đăng đề (tải file Word, khung đề thi tốt nghiệp THPT 2026 và đánh giá năng lực, trắc nghiệm, đúng/sai, tìm lỗi sai, bài đọc), chuyên đề lý thuyết và bộ từ vựng theo chủ đề. Đề được xếp theo thư mục Lớp 6 đến Lớp 12, giáo viên thêm, đổi tên, xóa thư mục con. Thầy cô định dạng chữ: in đậm, nghiêng, gạch chân, cỡ chữ, canh lề trái/giữa/phải/đều. Học sinh vào Ngân hàng đề để tìm và làm bài, được chấm ngay, xem lại lý thuyết, học flashcard ôn ngắt quãng và làm mini test từ vựng. Giao diện tông xanh bạc hà, kem và hồng đất, chữ có chân thanh lịch, tờ bài thi kẻ dòng với lề hồng; giống Google Forms kết hợp Quizlet và Anki.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,500;6..72,600&family=Patrick+Hand&display=swap" rel="stylesheet">
@@ -19,7 +19,7 @@
       <p id="sub">Làm bài · ôn lý thuyết · học từ vựng · theo dõi tiến bộ</p>
     </div>
     <nav id="tabs">
-      <button data-v="student" class="on">Làm bài</button>
+      <button data-v="student" class="on">Ngân hàng đề</button>
       <button data-v="theory">Lý thuyết</button>
       <button data-v="vocab">Từ vựng</button>
       <button data-v="progress">Tiến bộ</button>
@@ -34,6 +34,7 @@
 <div id="dlg" class="dlg" hidden><div class="box" role="dialog" aria-modal="true"><p id="dlgMsg"></p><div class="row end"><button id="dlgNo" class="btn ghost">Hủy</button><button id="dlgYes" class="btn">Đồng ý</button></div></div></div>
 <div id="toast" class="toast" role="status"></div>
 <script src="js/core.js"></script>
+<script src="js/rtbar.js"></script>
 <script src="js/import.js"></script>
 <script src="js/exams.js"></script>
 <script src="js/folders.js"></script>

@@ -8,7 +8,7 @@ const fmtT=t=>t?new Date(t).toLocaleString('vi-VN',{hour:'2-digit',minute:'2-dig
 const num=x=>(Math.round(x*100)/100).toString().replace('.',',');
 
 let db=null,user=null,sample=null,unsubMine=null;
-const S={folders:[],fold:'',fForm:null,fq:'',theory:[],vocab:[],th:null,thEdit:null,vs:null,vedit:null,fc:null,vt:null,srs:{},exams:[],subs:[],mine:null,uid:null,teacher:false,view:'student',sv:{mode:'list',eid:null},ans:{},start:0,edit:null,dirty:false,resEx:null,rv:null,rvDraft:null,me:ls.get('pt-me',{name:'',cls:''}),loaded:false,ai:{}};
+const S={folders:[],fold:null,fForm:null,fq:'',theory:[],vocab:[],th:null,thEdit:null,vs:null,vedit:null,fc:null,vt:null,srs:{},exams:[],subs:[],mine:null,uid:null,teacher:false,view:'student',sv:{mode:'list',eid:null},ans:{},start:0,edit:null,dirty:false,resEx:null,rv:null,rvDraft:null,me:ls.get('pt-me',{name:'',cls:''}),loaded:false,ai:{}};
 
 /* ---------- helpers ---------- */
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),3200)}
@@ -48,8 +48,12 @@ const ACT={},INP=[];
 const UL=/__(?=[^_\s])([^_\n]+?)(?<=[^_\s])__/g;
 // inline: escape, then __underline__, **bold**, *italic*, ==mark==, `code`
 function inl(s){
-  return esc(s).replace(UL,'<u>$1</u>').replace(/\*\*(?=\S)(.+?)(?<=\S)\*\*/g,'<b>$1</b>').replace(/(^|[^*\w])\*(?=\S)([^*\n]+?)(?<=\S)\*(?![*\w])/g,'$1<i>$2</i>').replace(/==(?=\S)(.+?)(?<=\S)==/g,'<mark>$1</mark>').replace(/`([^`\n]+)`/g,'<code>$1</code>');
+  return esc(s).replace(UL,'<u>$1</u>').replace(/\*\*(?=\S)(.+?)(?<=\S)\*\*/g,'<b>$1</b>').replace(/(^|[^*\w])\*(?=\S)([^*\n]+?)(?<=\S)\*(?![*\w])/g,'$1<i>$2</i>').replace(/==(?=\S)(.+?)(?<=\S)==/g,'<mark>$1</mark>').replace(/`([^`\n]+)`/g,'<code>$1</code>')
+    .replace(/\[size=(\d{2})\]([\s\S]*?)\[\/size\]/g,(m,n,t)=>`<span style="font-size:${Math.min(40,Math.max(12,+n))}px">${t}</span>`)
+    .replace(/\[(left|center|right|justify)\]\n?([\s\S]*?)\n?\[\/\1\]/g,'<div class="al" style="text-align:$1">$2</div>');
 }
+// paragraphs (one per line), keeping [center]…[/center] blocks whole
+function paras(t){t=String(t||'');const out=[],re=/\[(left|center|right|justify)\][\s\S]*?\[\/\1\]/g;let last=0,m;const push=x=>x.split(/\n+/).forEach(l=>{if(l.trim())out.push(`<p>${rich(l)}</p>`)});while((m=re.exec(t))){push(t.slice(last,m.index));out.push(rich(m[0]));last=re.lastIndex}push(t.slice(last));return out.join('')}
 // question / option text: underline + bold, keep line breaks; error markers (A) bold
 const rich=s=>inl(s).replace(/\(([A-H])\)/g,'<b class="em">($1)</b>');
 // markdown-lite for theory pages
@@ -59,6 +63,7 @@ function md(src,toc){
   while(i<lines.length){
     const l=lines[i];let m;
     if(!l.trim()){flush();i++;continue}
+    if(m=l.match(/^\s*\[(left|center|right|justify)\]/)){flush();const tag=m[1],buf=[];while(i<lines.length){buf.push(lines[i]);if(lines[i].includes('[/'+tag+']')){i++;break}i++}const inner=buf.join('\n').replace(new RegExp('^\\s*\\['+tag+'\\]'),'').replace(new RegExp('\\[\\/'+tag+'\\]\\s*$'),'');out.push(`<div class="al" style="text-align:${tag}">${md(inner)}</div>`);continue}
     if(m=l.match(/^(#{1,3})\s+(.*)$/)){flush();const id='h-'+(h++);toc&&toc.push({lv:m[1].length,t:m[2],id});out.push(`<h${m[1].length+1} id="${id}">${inl(m[2])}</h${m[1].length+1}>`);i++;continue}
     if(/^\s*[-*+]\s+/.test(l)||/^\s*\d+[.)]\s+/.test(l)){flush();const ol=/^\s*\d/.test(l),it=[];while(i<lines.length&&(/^\s*[-*+]\s+/.test(lines[i])||/^\s*\d+[.)]\s+/.test(lines[i]))){it.push(`<li>${inl(lines[i].replace(/^\s*([-*+]|\d+[.)])\s+/,''))}</li>`);i++}out.push(ol?`<ol>${it.join('')}</ol>`:`<ul>${it.join('')}</ul>`);continue}
     if(/^>\s?/.test(l)){flush();const b=[];while(i<lines.length&&/^>\s?/.test(lines[i])){b.push(inl(lines[i].replace(/^>\s?/,'')));i++}out.push(`<div class="callout">${b.join('<br>')}</div>`);continue}

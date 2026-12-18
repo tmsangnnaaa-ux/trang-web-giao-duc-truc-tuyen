@@ -100,7 +100,7 @@ function vPractice(){
   <div class="sheet">${(()=>{const ps=(ex.passages||[]).find(x=>x.id===q.pid);return ps?`<details class="psg" open><summary><b>Bài đọc</b>${ps.title?': '+inl(ps.title):''}</summary>${String(ps.text||'').split(/\n+/).map(x=>`<p>${rich(x)}</p>`).join('')}</details>`:''})()}${q.sec?`<div class="sech">${rich(q.sec)}</div>`:''}${qTake(q,P.i)}
   ${checked?`<div class="q">${r==null?'<span class="mark muted">?</span>':r>=1?'<span class="mark ok">✓</span>':'<span class="mark no">✗</span>'}
     <div class="pen" style="${r>=1?'color:var(--blue)':''}">${r==null?'Câu tự luận — so với đáp án mẫu hoặc nhờ AI chữa.':r>=1?'Chính xác! Em đã sửa được câu này.':'Chưa đúng, xem đáp án và giải thích nhé.'}</div>
-    <div class="key"><div class="lbl">Đáp án</div>${esc(keyText(q))}</div>${q.exp?`<div class="exp"><b>Giải thích:</b> ${esc(q.exp)}</div>`:''}
+    <div class="key"><div class="lbl">Đáp án</div>${esc(keyText(q))}</div>${q.exp?`<div class="exp"><b>Giải thích:</b> ${rich(q.exp)}</div>`:''}
     ${sample&&(r==null||r<1||q.type==='short')?`<button class="btn ghost sm" data-act="ai" data-ex="${esc(ex.id)}" data-q="${esc(q.id)}" data-who="prac">AI chữa bài cho em</button>`:''}<div id="ai-${esc(ex.id+':'+q.id+':prac')}"></div></div>`:''}
   </div>
   <div class="row end" style="margin-top:16px">${checked?`<button class="btn" data-act="pracNext">${P.i+1<P.items.length?'Câu tiếp theo →':'Xem kết quả'}</button>`:'<button class="btn red" data-act="pracCheck">Kiểm tra</button>'}</div>`;
