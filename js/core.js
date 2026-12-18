@@ -48,7 +48,7 @@ const ACT={},INP=[];
 const UL=/__(?=[^_\s])([^_\n]+?)(?<=[^_\s])__/g;
 // inline: escape, then __underline__, **bold**, *italic*, ==mark==, `code`
 function inl(s){
-  return esc(s).replace(UL,'<u>$1</u>').replace(/\*\*(?=\S)(.+?)(?<=\S)\*\*/g,'<b>$1</b>').replace(/(^|[^*\w])\*(?=\S)([^*\n]+?)(?<=\S)\*(?![*\w])/g,'$1<i>$2</i>').replace(/==(?=\S)(.+?)(?<=\S)==/g,'<mark>$1</mark>').replace(/`([^`\n]+)`/g,'<code>$1</code>')
+  return esc(s).replace(UL,'<u>$1</u>').replace(/\*\*\*(?=\S)(.+?)(?<=\S)\*\*\*/g,'<b><i>$1</i></b>').replace(/\*\*(?=\S)(.+?)(?<=\S)\*\*/g,'<b>$1</b>').replace(/(^|[^*\w])\*(?=\S)([^*\n]+?)(?<=\S)\*(?![*\w])/g,'$1<i>$2</i>').replace(/==(?=\S)(.+?)(?<=\S)==/g,'<mark>$1</mark>').replace(/`([^`\n]+)`/g,'<code>$1</code>')
     .replace(/\[size=(\d{2})\]([\s\S]*?)\[\/size\]/g,(m,n,t)=>`<span style="font-size:${Math.min(40,Math.max(12,+n))}px">${t}</span>`)
     .replace(/\[(left|center|right|justify)\]\n?([\s\S]*?)\n?\[\/\1\]/g,'<div class="al" style="text-align:$1">$2</div>');
 }

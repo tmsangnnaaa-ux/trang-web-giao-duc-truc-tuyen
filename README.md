@@ -8,6 +8,7 @@
 - **Định dạng chữ**: khi gõ nội dung câu hỏi, phương án, bài đọc, ghi chú, giải thích, chuyên đề lý thuyết sẽ hiện thanh công cụ: in đậm, in nghiêng, gạch chân, cỡ chữ, canh trái/giữa/phải/đều, xuống dòng, xóa định dạng, có xem trước. Mã lưu: `**đậm**`, `*nghiêng*`, `__gạch chân__`, `[size=20]…[/size]`, `[center]…[/center]` (left/right/justify).
 
 ## Đề thi
+- **Đề cuối học kì lớp 12 (format 2026)**: khung 40 câu, 50 phút, có phần đầu đề (tên kì thi, mã đề, môn, thời gian). Nhập file Word: giữ nguyên in đậm, in nghiêng, gạch chân của bản gốc; file có nhiều mã đề được tách thành từng đề riêng; đọc được đoạn văn đặt trong khung/bảng. Sau khi nhập, AI chuẩn hoá (điền đáp án, giải thích, chủ đề) nhưng không viết lại câu chữ.
 - **Thư mục đề theo lớp**: sẵn thư mục Lớp 6 đến Lớp 12; trong mỗi lớp giáo viên thêm, đổi tên, xóa thư mục con (nhiều cấp), tạo đề ngay trong thư mục và chuyển đề giữa các thư mục. Xóa thư mục không xóa đề: đề và thư mục con được chuyển lên thư mục cha. Học sinh lọc đề theo lớp (tự chọn lớp theo ô “Lớp” của em).
 - Soạn đề (trắc nghiệm, tìm lỗi sai, đúng/sai nhiều ý, trả lời ngắn, tự luận), dán đề có sẵn để nhận dạng tự động, hoặc nhờ AI soạn/chuyển đề.
 - **Mẫu đề có sẵn**: THPT Quốc gia 2026 môn Tiếng Anh (40 câu, 50 phút, 6 phần theo cấu trúc Bộ GD&ĐT) và ĐGNL phần Tiếng Anh (câu 31–60, 5 phần).

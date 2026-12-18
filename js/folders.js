@@ -89,6 +89,7 @@ function vExList(){
   <div class="grid tpls">
     <button class="card tpl" data-act="new"><b>+ Đề trống</b><span class="small muted">Tự soạn, dán đề hoặc tải file Word (.docx)</span></button>
     <button class="card tpl" data-act="newTpl" data-k="thpt"><b>+ Khung đề THPT QG 2026 – Tiếng Anh</b><span class="small muted">40 câu trắc nghiệm · 50 phút · 6 phần theo cấu trúc đề của Bộ GD&ĐT</span></button>
+    <button class="card tpl" data-act="newTpl" data-k="hk12"><b>+ Đề cuối học kì – Lớp 12 (format 2026)</b><span class="small muted">40 câu · 50 phút · phần đầu đề có mã đề · nhập file Word nhiều mã đề, AI chuẩn hoá, giữ nguyên in đậm</span></button>
     <button class="card tpl" data-act="newTpl" data-k="dgnl"><b>+ Khung đề ĐGNL ĐHQG-HCM – Tiếng Anh</b><span class="small muted">Câu 31–60 · điền từ, tìm lỗi sai, câu đồng nghĩa, 2 bài đọc</span></button>
   </div>
   <div class="sec"><h2 style="font-size:24px">Đề soạn gần đây</h2><span class="muted small">${S.exams.length} đề trong ngân hàng</span></div>

@@ -2,7 +2,7 @@
    Markup it writes (rendered by inl/rich/md in core.js):
    **đậm**  *nghiêng*  __gạch chân__  [size=20]cỡ chữ[/size]
    [left] [center] [right] [justify] … [/…] for alignment, Enter for a new line. */
-const RT_SEL='textarea[data-f=text],textarea[data-f=exp],input[data-f=sec],input[data-oi],textarea[data-pf=text],input[data-pf=title],textarea[data-e=notes],input[data-e=desc],#thBody,input[data-f=t]';
+const RT_SEL='textarea[data-f=text],textarea[data-f=exp],input[data-f=sec],input[data-oi],textarea[data-pf=text],input[data-pf=title],textarea[data-e=notes],textarea[data-e=head],input[data-e=desc],#thBody,input[data-f=t]';
 const RT_SIZES=[['','Cỡ chữ'],['14','Nhỏ · 14'],['16','Vừa · 16'],['18','Lớn · 18'],['20','20'],['24','24'],['28','28'],['32','Rất lớn · 32']];
 const ico=(d)=>`<svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="${d}" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg>`;
 const AL={left:'M3 5h14M3 9h9M3 13h14M3 17h9',center:'M3 5h14M5.5 9h9M3 13h14M5.5 17h9',right:'M3 5h14M8 9h9M3 13h14M8 17h9',justify:'M3 5h14M3 9h14M3 13h14M3 17h14'};
