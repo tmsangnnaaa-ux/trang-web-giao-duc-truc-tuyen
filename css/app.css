@@ -1,9 +1,9 @@
-:root{color-scheme:light dark;--bg:light-dark(#e9edf6,#0b1120);--paper:light-dark(#fff,#141c30);--ink:light-dark(#151b2c,#e6eaf5);--mut:light-dark(#5b6479,#9ba5bd);--blue:light-dark(#1d3d9a,#8eabff);--band:light-dark(#1d3d9a,#14245a);--line:light-dark(#d7deee,#28334f);--rule:light-dark(#e6ebf6,#1c2540);--red:light-dark(#cc1f2a,#ff6f6f);--soft:light-dark(#f3f5fb,#19223b);--redsoft:light-dark(#fdeced,#3a1a22);--bluesoft:light-dark(#e8eefc,#1a2a55)}
+:root{color-scheme:light dark;--serif:Newsreader,'Noto Serif',Georgia,serif;--bg:light-dark(#f5f3e8,#141d1a);--paper:light-dark(#fffdf7,#1b2723);--ink:light-dark(#1e2b27,#e9efe9);--mut:light-dark(#5e6c67,#a1b3ab);--blue:light-dark(#2e5b4e,#9fd0bb);--band:light-dark(#c1dfd1,#1f3a32);--line:light-dark(#d6e0d8,#2e433b);--rule:light-dark(#e3ece3,#22322d);--red:light-dark(#a84647,#e9a3a2);--soft:light-dark(#e3ece3,#1f2f29);--redsoft:light-dark(#f5e0df,#3b2526);--bluesoft:light-dark(#e3ece3,#203a31);--rose:#db9a99}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Be Vietnam Pro",system-ui,sans-serif;overflow-x:clip}
 pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}html{scroll-padding-top:90px}
-h1,h2,h3{font-family:Lora,Georgia,serif;line-height:1.1;margin:0}
+h1,h2,h3{font-family:var(--serif);font-weight:600;line-height:1.08;letter-spacing:-.01em;margin:0}
 h2{font-size:clamp(24px,4vw,32px)}h3{font-size:20px}
 button,input,select,textarea{font:inherit;color:inherit}
 input,select,textarea{font-size:16px;background:var(--paper);border:1.5px solid var(--line);border-radius:8px;padding:9px 11px;width:100%}
@@ -12,17 +12,17 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
 input[type=radio],input[type=checkbox]{width:20px;height:20px;accent-color:var(--blue);flex:none;margin:0}
 label{display:block}
 .wrap{max-width:1180px;margin:0 auto;padding:0 18px}
-.top{background:var(--band);color:#fff;padding:22px 0 0}
+.top{background:var(--band);color:var(--ink);padding:26px 0 0;border-top:6px solid var(--rose)}
 .top .wrap{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:14px}
 .top h1{font-size:clamp(30px,5vw,46px)}
 .top p{margin:6px 0 16px;opacity:.85}
 nav{display:flex;gap:4px;flex-wrap:wrap}
-nav button{background:none;border:0;color:#fff;padding:12px 18px;border-radius:10px 10px 0 0;cursor:pointer;font-weight:600;min-height:44px;opacity:.85}
+nav button{background:none;border:0;color:var(--ink);padding:12px 18px;border-radius:10px 10px 0 0;cursor:pointer;font-weight:600;min-height:44px;opacity:.85}
 nav button.on{background:var(--bg);color:var(--blue);opacity:1}
 main{padding:26px 18px 90px}
-.btn{background:var(--blue);color:light-dark(#fff,#0b1120);border:0;border-radius:10px;padding:10px 18px;min-height:44px;font-weight:600;cursor:pointer}
+.btn{background:var(--blue);color:light-dark(#fffdf7,#13201b);border:0;border-radius:10px;padding:10px 18px;min-height:44px;font-weight:600;cursor:pointer}
 .btn.ghost{background:transparent;color:var(--blue);border:1.5px solid var(--line)}
-.btn.red{background:var(--red);color:#fff}
+.btn.red{background:var(--red);color:light-dark(#fffdf7,#2a1515)}
 .btn.sm{min-height:36px;padding:6px 12px;font-size:14px}
 .btn:disabled{opacity:.5;cursor:default}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
@@ -64,7 +64,7 @@ main{padding:26px 18px 90px}
 .key{border-left:3px solid var(--blue);padding:4px 12px;margin:8px 0}
 .exp{color:var(--mut);font-size:15px;margin:6px 0}
 .score{display:flex;flex-wrap:wrap;gap:22px;align-items:center}
-.big{font:700 clamp(60px,12vw,96px)/1 Lora,serif;color:var(--red);font-family:"Patrick Hand",cursive}
+.big{font:600 clamp(60px,12vw,96px)/1 var(--serif);color:var(--red)}
 .ai{border:1.5px dashed var(--red);border-radius:10px;padding:12px 14px;margin-top:10px;background:var(--redsoft)}
 .ai del{color:var(--red);text-decoration-thickness:2px}
 .ai ins{text-decoration:none;font-family:"Patrick Hand",cursive;color:var(--blue);font-size:19px}
@@ -86,7 +86,7 @@ details.imp summary{cursor:pointer;font-weight:700;color:var(--blue);min-height:
 .fmt{background:var(--soft);border-radius:8px;padding:10px 12px;font-size:13px;white-space:pre-wrap;margin:8px 0}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin:16px 0}
 .stat{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:14px}
-.stat b{display:block;font:700 30px Lora,serif;color:var(--blue)}
+.stat b{display:block;font:700 30px var(--serif);color:var(--blue)}
 .stat.r b{color:var(--red)}
 .hbar{display:grid;grid-template-columns:70px minmax(0,1fr) 48px;gap:10px;align-items:center;margin:5px 0;font-size:14px}
 .hbar i{display:block;height:14px;border-radius:4px;background:var(--blue)}
@@ -118,7 +118,7 @@ table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-bl
 .sech{font-weight:700;color:var(--blue);background:var(--bluesoft);border-radius:8px;padding:10px 14px;margin:22px 0 4px;white-space:pre-wrap}
 .pg{margin:8px 0}
 .psg{background:var(--soft);border-radius:10px;padding:14px 16px;margin:10px 0}
-.psg h4{font:700 18px Lora,serif;margin:0 0 8px;text-align:center}
+.psg h4{font:700 18px var(--serif);margin:0 0 8px;text-align:center}
 .psg p{margin:0 0 10px}
 b.em{color:var(--blue);font-weight:700}
 .qt u,.opt u,.psg u{text-decoration-thickness:2px;text-underline-offset:3px}
@@ -131,14 +131,14 @@ b.em{color:var(--blue);font-weight:700}
 .linkbtn{background:none;border:0;color:var(--blue);font:inherit;font-weight:600;cursor:pointer;padding:6px 0;text-align:left;min-height:36px}
 .linkbtn:hover{text-decoration:underline}
 .callout{border-left:4px solid var(--red);background:var(--redsoft);border-radius:0 10px 10px 0;padding:10px 14px;margin:12px 0}
-mark{background:light-dark(#fff1a8,#5a4b00);color:inherit;border-radius:3px;padding:0 2px}
+mark{background:light-dark(#c1dfd1,#2e5b4e);color:inherit;border-radius:3px;padding:0 2px}
 /* ---------- theory ---------- */
 .thread{display:grid;gap:22px;margin-top:14px}
 @media(min-width:980px){.thread:has(.toc){grid-template-columns:220px minmax(0,1fr)}.toc{position:sticky;top:20px;align-self:start}}
 .toc{display:grid;gap:2px;background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:12px}
 .toc a{color:var(--ink);text-decoration:none;font-size:14px;padding:5px 6px;border-radius:6px}
 .toc a:hover{background:var(--bluesoft);color:var(--blue)}
-.doc h2{font-size:clamp(26px,4vw,34px)}.doc h3{font-size:24px;margin:26px 0 8px;color:var(--blue)}.doc h4{font:600 19px Lora,serif;margin:18px 0 6px}
+.doc h2{font-size:clamp(26px,4vw,34px)}.doc h3{font-size:24px;margin:26px 0 8px;color:var(--blue)}.doc h4{font:600 19px var(--serif);margin:18px 0 6px}
 .doc p,.doc li{max-width:74ch}.doc ul,.doc ol{padding-left:22px}.doc li{margin:4px 0}
 .doc code{background:var(--soft);padding:1px 6px;border-radius:5px;font-size:.92em}
 .t.md td,.t.md th{border:1px solid var(--rule)}
@@ -147,7 +147,7 @@ mark{background:light-dark(#fff1a8,#5a4b00);color:inherit;border-radius:3px;padd
 @media(min-width:980px){.thedit{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}#thPrev{max-height:640px;overflow:auto}}
 /* ---------- vocabulary ---------- */
 .vbar{display:flex;height:10px;border-radius:99px;background:var(--rule);overflow:hidden}
-.vbar i{display:block;background:var(--blue)}.vbar i.l{background:light-dark(#9db3ee,#3a56a8)}
+.vbar i{display:block;background:var(--blue)}.vbar i.l{background:var(--rose)}
 .say{background:var(--bluesoft);color:var(--blue);border:0;border-radius:99px;min-width:40px;min-height:40px;cursor:pointer;font-size:17px}
 .prog{height:6px;background:var(--rule);border-radius:99px;margin:12px 0 0;overflow:hidden}.prog i{display:block;height:100%;background:var(--red)}
 .fcw{perspective:1400px;max-width:620px;margin:22px auto 14px}
@@ -157,9 +157,9 @@ mark{background:light-dark(#fff1a8,#5a4b00);color:inherit;border-radius:3px;padd
   background-image:repeating-linear-gradient(transparent 0 31px,var(--rule) 31px 32px);background-position:0 18px}
 .face.back{transform:rotateY(180deg)}
 .face .lv{position:absolute;top:14px;right:14px}.face .hint{position:absolute;bottom:12px}
-.fw{font:700 clamp(32px,7vw,52px)/1.1 Lora,serif;color:var(--blue);overflow-wrap:anywhere}
+.fw{font:700 clamp(32px,7vw,52px)/1.1 var(--serif);color:var(--blue);overflow-wrap:anywhere}
 .fm{font:600 clamp(22px,4vw,30px)/1.25 "Be Vietnam Pro";overflow-wrap:anywhere}
-.fex{font-family:"Patrick Hand",cursive;font-size:21px;color:var(--ink);max-width:52ch}
+.fex{font-family:var(--serif);font-style:italic;font-size:20px;color:var(--ink);max-width:52ch}
 .rate{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;max-width:620px;margin:0 auto}
 .rate[hidden]{display:none}
 .rate .btn{display:grid;gap:0;padding:8px 6px;position:relative}.rate .btn span{font-weight:400;opacity:.85}
@@ -185,3 +185,5 @@ mark{background:light-dark(#fff1a8,#5a4b00);color:inherit;border-radius:3px;padd
 .vhead{font-size:13px;color:var(--mut);font-weight:600}
 @media(max-width:900px){.vrow{grid-template-columns:repeat(2,minmax(0,1fr));background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:8px}.vrow .f-ex,.vrow .f-syn{grid-column:1/-1}.vhead{display:none}.vrow .x{justify-self:end;grid-column:1/-1}}
 [hidden]{display:none!important}
+
+.top h1{font-weight:500;letter-spacing:-.02em}.top p{opacity:1;color:var(--mut)}nav button{opacity:.75}nav button:hover{opacity:1}
