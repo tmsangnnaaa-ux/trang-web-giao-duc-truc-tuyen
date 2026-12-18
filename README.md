@@ -3,6 +3,7 @@
 **Phòng thi trực tuyến** — trang web để giáo viên đăng đề, chuyên đề lý thuyết và bộ từ vựng; học sinh làm bài, ôn lý thuyết và học từ trực tiếp trên trang.
 
 ## Đề thi
+- **Thư mục đề theo lớp**: sẵn thư mục Lớp 6 đến Lớp 12; trong mỗi lớp giáo viên thêm, đổi tên, xóa thư mục con (nhiều cấp), tạo đề ngay trong thư mục và chuyển đề giữa các thư mục. Xóa thư mục không xóa đề: đề và thư mục con được chuyển lên thư mục cha. Học sinh lọc đề theo lớp (tự chọn lớp theo ô “Lớp” của em).
 - Soạn đề (trắc nghiệm, tìm lỗi sai, đúng/sai nhiều ý, trả lời ngắn, tự luận), dán đề có sẵn để nhận dạng tự động, hoặc nhờ AI soạn/chuyển đề.
 - **Mẫu đề có sẵn**: THPT Quốc gia 2026 môn Tiếng Anh (40 câu, 50 phút, 6 phần theo cấu trúc Bộ GD&ĐT) và ĐGNL phần Tiếng Anh (câu 31–60, 5 phần).
 - **Nhập file Word (.docx)** theo dạng đề ĐGNL: nhận phần/hướng dẫn, đoạn văn dùng chung (hiển thị song song với câu hỏi), câu tìm lỗi sai (gạch chân + (A)–(D)), bảng đáp án, bảng từ vựng (tạo luôn bộ flashcard) và ghi chú cuối đề. Câu chưa có đáp án có thể nhờ AI giải, giáo viên duyệt lại.
@@ -23,6 +24,6 @@
 - Giáo viên xem hồ sơ từng học sinh và cả lớp.
 
 ## Cấu trúc
-`index.html`, `css/app.css`, `js/core.js` (trạng thái, tiện ích, chấm điểm), `js/import.js` (đọc Word), `js/exams.js`, `js/progress.js`, `js/theory.js`, `js/vocab.js`, `js/main.js`.
+`index.html`, `css/app.css`, `js/core.js` (trạng thái, tiện ích, chấm điểm), `js/import.js` (đọc Word), `js/exams.js`, `js/folders.js`, `js/progress.js`, `js/theory.js`, `js/vocab.js`, `js/main.js`.
 
 Trang chạy dưới dạng Claude artifact: lưu dữ liệu, nhận diện người dùng và gọi AI qua các capability `db`, `user`, `sample`. Đọc file Word dùng thư viện mammoth tải từ cdn.jsdelivr.net.

@@ -15,8 +15,8 @@ document.addEventListener('click',async ev=>{
     case 'ai':runAI(b.dataset.ex,b.dataset.q,b.dataset.who);break;
     case 'copySub':case 'resend':{const ex=exById(id),sub=mySub(id);if(act==='resend'){S.ans=sub.ans;S.start=Date.now()-(sub.dur||0)*1000;S.sv={mode:'take',eid:id};ls.del('pt-res-'+id);await submitSilent(ex,sub);return}
       const txt=`${sub.name} – ${sub.cls}\n${ex.title}\n`+ex.qs.map((q,i)=>`Câu ${i+1}: ${ansText(q,sub.ans?.[q.id])}`).join('\n');try{await navigator.clipboard.writeText(txt);toast('Đã sao chép — gửi cho thầy cô qua Zalo/Email.')}catch(e){toast('Không sao chép được.')}break}
-    case 'new':S.edit={id:null,title:'',subject:'',grade:'',minutes:15,desc:'',open:false,showKey:true,retry:false,qs:[],passages:[],notes:''};S.impMsg='';S.dirty=false;render();break;
-    case 'newTpl':S.edit=fromTpl(b.dataset.k);S.impMsg='Đã dựng khung đề. Dán bài đọc vào mục “Bài đọc dùng chung”, điền nội dung từng câu — hoặc tải file Word/dán đề để thay khung.';S.dirty=true;render();scrollTo(0,0);break;
+    case 'new':S.edit={id:null,folder:newFolderId(),title:'',subject:'',grade:'',minutes:15,desc:'',open:false,showKey:true,retry:false,qs:[],passages:[],notes:''};S.impMsg='';S.dirty=false;render();break;
+    case 'newTpl':S.edit=fromTpl(b.dataset.k);if(newFolderId())S.edit.folder=newFolderId();S.impMsg='Đã dựng khung đề. Dán bài đọc vào mục “Bài đọc dùng chung”, điền nội dung từng câu — hoặc tải file Word/dán đề để thay khung.';S.dirty=true;render();scrollTo(0,0);break;
     case 'addP':E.passages.push({id:rid(),title:'',text:''});rerenderEdit();break;
     case 'delP':{const p=E.passages[+b.dataset.pi];if(await ask('Xóa bài đọc này? Các câu thuộc bài đọc vẫn được giữ.','Xóa')){E.qs.forEach(q=>{if(q.pid===p.id)q.pid=null});E.passages.splice(+b.dataset.pi,1);rerenderEdit()}break}
     case 'aiSolve':aiSolve();break;
@@ -92,9 +92,9 @@ addEventListener('claude:export',e=>{if(S.view==='results'&&S.teacher){const ex=
 
 /* ---------- boot ---------- */
 function start(d){
-  if(d&&d.view){Object.assign(S,{view:d.view,sv:d.sv||S.sv,ans:d.ans||{},start:d.start||0,edit:d.edit||null,dirty:!!d.dirty,resEx:d.resEx||null,rv:d.rv||null,rvDraft:d.rvDraft||null,prac:d.prac||null,stu:d.stu||null,cls:d.cls||'',th:d.th||null,thEdit:d.thEdit||null,vs:d.vs||null,vedit:d.vedit||null,fc:d.fc||null,vt:d.vt||null})}
+  if(d&&d.view){Object.assign(S,{view:d.view,sv:d.sv||S.sv,ans:d.ans||{},start:d.start||0,edit:d.edit||null,dirty:!!d.dirty,resEx:d.resEx||null,rv:d.rv||null,rvDraft:d.rvDraft||null,prac:d.prac||null,stu:d.stu||null,cls:d.cls||'',th:d.th||null,thEdit:d.thEdit||null,vs:d.vs||null,fold:d.fold||"",vedit:d.vedit||null,fc:d.fc||null,vt:d.vt||null})}
   render();
-  window.claude?.hot?.snapshot?.(()=>({view:S.view,sv:S.sv,ans:S.ans,start:S.start,edit:S.edit,dirty:S.dirty,resEx:S.resEx,rv:S.rv,rvDraft:S.rvDraft,prac:S.prac,stu:S.stu,cls:S.cls,th:S.th,thEdit:S.thEdit,vs:S.vs,vedit:S.vedit,fc:S.fc,vt:S.vt}));
+  window.claude?.hot?.snapshot?.(()=>({view:S.view,sv:S.sv,ans:S.ans,start:S.start,edit:S.edit,dirty:S.dirty,resEx:S.resEx,rv:S.rv,rvDraft:S.rvDraft,prac:S.prac,stu:S.stu,cls:S.cls,th:S.th,thEdit:S.thEdit,vs:S.vs,vedit:S.vedit,fc:S.fc,vt:S.vt,fold:S.fold}));
   connect();
 }
 async function connect(){
@@ -117,6 +117,7 @@ async function connect(){
     softRender();
   },e=>{clearTimeout(timer);S.loaded=true;note('Không đọc được danh sách đề.');render()});
   db.collection('theory').onSnapshot(snap=>{S.theory=snap.docs.map(d=>({...d.data(),id:d.id})).sort((a,b)=>(a.cat||'').localeCompare(b.cat||'','vi')||(+a.order||0)-(+b.order||0)||(a.title||'').localeCompare(b.title||'','vi'));softRender()},()=>{});
+  db.collection('folders').onSnapshot(snap=>{S.folders=snap.docs.map(d=>({...d.data(),id:d.id})).filter(f=>f.name);softRender()},()=>{});
   db.collection('vocab').onSnapshot(snap=>{S.vocab=snap.docs.map(d=>({...d.data(),id:d.id})).sort((a,b)=>(b.at||0)-(a.at||0));softRender()},()=>{});
   if(S.teacher){
     db.collection('subs').onSnapshot(snap=>{S.subs=snap.docs.map(d=>({...d.data(),id:d.id}));softRender()},()=>{});

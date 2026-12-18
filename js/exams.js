@@ -40,16 +40,16 @@ function softRender(){
 
 /* student: list */
 function vList(){
-  const list=S.exams.filter(e=>e.open||S.teacher);
+  const all=S.exams.filter(e=>e.open||S.teacher);const {bar,list}=sGradeBar(all);
   app.innerHTML=`
   <div class="me">
     <label><div class="lbl">Họ và tên học sinh</div><input id="me-name" value="${esc(S.me.name)}" placeholder="Nguyễn Văn An" autocomplete="name"></label>
     <label><div class="lbl">Lớp</div><input id="me-cls" value="${esc(S.me.cls)}" placeholder="10A1"></label>
   </div>
-  <div class="sec"><h2>Đề đang mở</h2><span class="muted small">${list.length} đề</span></div>
+  <div class="sec"><h2>Đề đang mở</h2><span class="muted small">${list.length} đề</span></div>${bar}
   ${list.length?`<div class="grid">${list.map(e=>{const s=mySub(e.id);const sc=s&&score(e,s);
     return `<div class="card">
-      <div class="row">${e.subject?`<span class="tag">${esc(e.subject)}</span>`:''}${!e.open?'<span class="tag r">Đang ẩn với học sinh</span>':''}</div>
+      <div class="row">${exFolder(e)?`<span class="tag">${esc(fName(exFolder(e)))}</span>`:''}${e.subject?`<span class="tag">${esc(e.subject)}</span>`:''}${!e.open?'<span class="tag r">Đang ẩn với học sinh</span>':''}</div>
       <h3>${esc(e.title||'Đề chưa đặt tên')}</h3>
       <div class="muted small">${(e.qs||[]).length} câu · ${+e.minutes?e.minutes+' phút':'không giới hạn thời gian'}${e.grade?' · '+esc(e.grade):''}</div>
       ${s?`<div><span class="pen">${num(sc.ten)}/10</span> <span class="muted small">${sc.pending?'· còn '+sc.pending+' câu chờ chấm':'· đã chấm'}</span></div>`:''}
@@ -182,20 +182,6 @@ Chỉ trả về JSON: {"ket_luan":"Đúng"|"Sai"|"Đúng một phần","ty_le":
 
 /* ---------- teacher: exam list ---------- */
 const FORMATS={thpt:'Khung THPT QG 2026',dgnl:'Khung ĐGNL'};
-function vExList(){
-  app.innerHTML=`<div class="sec"><h2>Ngân hàng đề</h2></div>
-  <div class="grid" style="margin-bottom:22px">
-    <button class="card tpl" data-act="new"><b>+ Đề trống</b><span class="small muted">Tự soạn, dán đề hoặc tải file Word (.docx)</span></button>
-    <button class="card tpl" data-act="newTpl" data-k="thpt"><b>+ Khung đề THPT QG 2026 – Tiếng Anh</b><span class="small muted">40 câu trắc nghiệm · 50 phút · 6 phần theo cấu trúc đề của Bộ GD&ĐT</span></button>
-    <button class="card tpl" data-act="newTpl" data-k="dgnl"><b>+ Khung đề ĐGNL ĐHQG-HCM – Tiếng Anh</b><span class="small muted">Câu 31–60 · điền từ, tìm lỗi sai, câu đồng nghĩa, 2 bài đọc</span></button>
-  </div>
-  ${S.exams.length?`<div class="grid">${S.exams.map(e=>{const n=S.subs.filter(s=>s.exams?.[e.id]).length,nk=(e.qs||[]).filter(q=>q.nokey).length;return `<div class="card">
-    <div class="row"><span class="tag ${e.open?'':'r'}">${e.open?'Đang mở cho học sinh':'Đang ẩn'}</span>${e.subject?`<span class="tag">${esc(e.subject)}</span>`:''}${FORMATS[e.format]?`<span class="tag">${FORMATS[e.format]}</span>`:''}${nk?`<span class="tag r">${nk} câu chưa có đáp án</span>`:''}</div>
-    <h3>${esc(e.title||'Đề chưa đặt tên')}</h3>
-    <div class="muted small">${(e.qs||[]).length} câu${(e.passages||[]).length?' · '+e.passages.length+' bài đọc':''} · ${+e.minutes?e.minutes+' phút':'không giới hạn'} · ${n} bài nộp</div>
-    <div class="row"><button class="btn sm" data-act="edit" data-id="${esc(e.id)}">Sửa đề</button><button class="btn ghost sm" data-act="toggle" data-id="${esc(e.id)}">${e.open?'Ẩn đề':'Mở đề'}</button><button class="btn ghost sm" data-act="dup" data-id="${esc(e.id)}">Nhân bản</button><button class="x" title="Xóa đề" aria-label="Xóa đề" data-act="delEx" data-id="${esc(e.id)}">🗑</button></div>
-  </div>`}).join('')}</div>`:`<div class="empty">Chưa có đề nào. Chọn một khung đề ở trên, hoặc tạo đề trống rồi tải file Word lên.</div>`}`;
-}
 const blankQ=t=>({id:rid(),type:t||'mc',text:'',opts:t==='mc'||!t?['','','','']:[],key:t==='mc'||!t?0:'',items:t==='tf'?[{t:'',a:true},{t:'',a:true},{t:'',a:true},{t:'',a:true}]:[],points:t==='tf'?1:t==='essay'?2:t==='short'?0.5:0.25,exp:'',tag:'',no:'',sec:'',pid:null,err:false});
 function clean(q){
   const type=TYPES[q.type]?q.type:'essay';
@@ -330,7 +316,7 @@ function vEdit(){
   <div class="f2">
     <label><div class="lbl">Tên đề</div><input data-e="title" value="${esc(e.title)}" placeholder="Kiểm tra 15 phút – Unit 3"></label>
     <label><div class="lbl">Môn</div><input data-e="subject" value="${esc(e.subject)}" placeholder="Tiếng Anh"></label>
-    <label><div class="lbl">Lớp / khối</div><input data-e="grade" value="${esc(e.grade)}" placeholder="Lớp 10"></label>
+    <label><div class="lbl">Thư mục</div><select id="e-folder" data-e="folder">${fOptions(e.folder||exFolder(e))}</select></label>
     <label><div class="lbl">Thời gian (phút, 0 = không giới hạn)</div><input type="number" min="0" data-e="minutes" value="${esc(e.minutes)}"></label>
   </div>
   <label style="margin-top:12px"><div class="lbl">Hướng dẫn cho học sinh</div><input data-e="desc" value="${esc(e.desc)}" placeholder="Đọc kỹ đề, làm hết các câu rồi bấm Nộp bài."></label>

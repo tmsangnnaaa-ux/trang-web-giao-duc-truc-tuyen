@@ -8,7 +8,7 @@ const fmtT=t=>t?new Date(t).toLocaleString('vi-VN',{hour:'2-digit',minute:'2-dig
 const num=x=>(Math.round(x*100)/100).toString().replace('.',',');
 
 let db=null,user=null,sample=null,unsubMine=null;
-const S={theory:[],vocab:[],th:null,thEdit:null,vs:null,vedit:null,fc:null,vt:null,srs:{},exams:[],subs:[],mine:null,uid:null,teacher:false,view:'student',sv:{mode:'list',eid:null},ans:{},start:0,edit:null,dirty:false,resEx:null,rv:null,rvDraft:null,me:ls.get('pt-me',{name:'',cls:''}),loaded:false,ai:{}};
+const S={folders:[],fold:'',fForm:null,fq:'',theory:[],vocab:[],th:null,thEdit:null,vs:null,vedit:null,fc:null,vt:null,srs:{},exams:[],subs:[],mine:null,uid:null,teacher:false,view:'student',sv:{mode:'list',eid:null},ans:{},start:0,edit:null,dirty:false,resEx:null,rv:null,rvDraft:null,me:ls.get('pt-me',{name:'',cls:''}),loaded:false,ai:{}};
 
 /* ---------- helpers ---------- */
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),3200)}
