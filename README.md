@@ -29,7 +29,14 @@
 - Lịch sử làm bài, biểu đồ điểm, mức thành thạo theo chủ đề, luyện lại câu sai, lộ trình 7 ngày do AI lập, tiến độ từ vựng.
 - Giáo viên xem hồ sơ từng học sinh và cả lớp.
 
+## Máy tính và điện thoại
+- Máy tính: tiêu đề và các mục nằm trên một hàng; bài đọc đứng yên bên trái, câu hỏi bên phải.
+- Điện thoại: các mục chuyển xuống thanh dưới cùng, có biểu tượng; khi làm bài, thanh này ẩn đi để tập trung.
+- Thanh làm bài gọn một hàng: đồng hồ, nút "Đã làm x/n" mở bảng số câu (bấm để nhảy tới câu), Thoát, Nộp bài.
+- Trên điện thoại, nút "Xem lại bài đọc" luôn ở gần câu hỏi, mở bài đọc trong khung trượt lên.
+- Máy tính bảng: các mục cuộn ngang dưới tiêu đề.
+
 ## Cấu trúc
-`index.html`, `css/app.css`, `js/core.js` (trạng thái, tiện ích, chấm điểm), `js/rtbar.js` (thanh định dạng), `js/import.js` (đọc Word), `js/exams.js`, `js/folders.js`, `js/progress.js`, `js/theory.js`, `js/vocab.js`, `js/main.js`.
+`index.html`, `css/app.css`, `js/core.js` (trạng thái, tiện ích, chấm điểm), `js/rtbar.js` (thanh định dạng), `js/import.js` (đọc Word), `js/exams.js`, `js/folders.js`, `js/ui.js` (bảng câu hỏi, khung trượt trên điện thoại), `js/progress.js`, `js/theory.js`, `js/vocab.js`, `js/main.js`.
 
 Trang chạy dưới dạng Claude artifact: lưu dữ liệu, nhận diện người dùng và gọi AI qua các capability `db`, `user`, `sample`. Đọc file Word dùng thư viện mammoth tải từ cdn.jsdelivr.net.

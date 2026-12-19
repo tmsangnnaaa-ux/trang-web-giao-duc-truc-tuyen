@@ -8,13 +8,14 @@ function sheet(ex,fn){
   (ex.qs||[]).forEach((q,i)=>{
     if(q.sec){close();out+=`<div class="sech">${rich(q.sec)}</div>`}
     const pid=q.pid&&ps[q.pid]?q.pid:null;
-    if(pid!==open){close();if(pid){const p=ps[pid];out+=`<div class="pg"><div class="psg"><div class="psg-in">${p.title?`<h4>${inl(p.title)}</h4>`:''}${paras(p.text)}</div></div><div class="pq">`;open=pid}}
+    if(pid!==open){close();if(pid){const p=ps[pid];out+=`<div class="pg"><div class="psg"><div class="psg-in">${p.title?`<h4>${inl(p.title)}</h4>`:''}${paras(p.text)}</div></div><div class="pq"><button class="psgbtn" data-act="psgShow" data-p="${esc(pid)}">Xem lại bài đọc${p.title?': '+esc(String(p.title).replace(/[*_]/g,'').slice(0,40)):''}</button>`;open=pid}}
     out+=fn(q,i);
   });
   close();return out;
 }
 function render(){
   document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===S.view));
+  document.body.dataset.view=S.view;document.body.dataset.mode=S.view==='student'?S.sv.mode:(S.view==='vocab'&&S.vs?.mode)||'';
   if(S.view==='editor'&&S.teacher)return S.edit?vEdit():vExList();
   if(S.view==='results'&&S.teacher)return S.rv?vReview():vResults();
   if(S.view==='students'&&S.teacher)return vStudents();
@@ -50,8 +51,8 @@ function qTake(q,i){
 function answered(ex){return (ex.qs||[]).filter(q=>{const a=S.ans[q.id];if(q.type==='tf')return a&&a.some(v=>v!=null);return a!=null&&String(a).trim()!==''}).length}
 function vTake(ex){
   app.innerHTML=`
-  <div class="bar"><div><h3>${esc(ex.title)}</h3><div class="muted small">${esc(S.me.name||'Chưa nhập tên')}${S.me.cls?' · Lớp '+esc(S.me.cls):''} · <span id="prog">Đã làm ${answered(ex)}/${(ex.qs||[]).length}</span></div></div>
-  <div class="row">${+ex.minutes?'<span class="timer" id="timer"></span>':''}<button class="btn ghost" data-act="leave">Lưu nháp &amp; thoát</button><button class="btn red" data-act="submit">Nộp bài</button></div></div>
+  <div class="bar tbar"><div class="tinfo"><h3>${esc(ex.title)}</h3><div class="muted small">${esc(S.me.name||'Chưa nhập tên')}${S.me.cls?' · Lớp '+esc(S.me.cls):''}</div></div>
+  <div class="tact">${+ex.minutes?'<span class="timer" id="timer"></span>':''}<button class="btn ghost sm qnavb" data-act="qnav" title="Xem danh sách câu"><span id="prog">Đã làm ${answered(ex)}/${(ex.qs||[]).length}</span></button><button class="btn ghost sm" data-act="leave" title="Lưu nháp và thoát"><span class="tl">Lưu nháp &amp; thoát</span><span class="ts">Thoát</span></button><button class="btn red" data-act="submit">Nộp bài</button></div></div>
   ${!S.me.name?`<div class="me" style="margin-top:16px"><label><div class="lbl">Họ và tên học sinh (bắt buộc)</div><input id="me-name" value="" placeholder="Nguyễn Văn An"></label><label><div class="lbl">Lớp</div><input id="me-cls" value="${esc(S.me.cls)}" placeholder="10A1"></label></div>`:''}
   ${ex.desc?`<p class="muted">${esc(ex.desc)}</p>`:''}
   <div class="sheet">${headHtml(ex,true)}${sheet(ex,(q,i)=>qTake(q,i))}</div>

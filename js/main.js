@@ -85,7 +85,7 @@ document.addEventListener('input',ev=>{
     else if(t.id==='rvC'){S.rvDraft.comment=t.value;markDirty()}
   }
 });
-let dT;function upd(){const ex=exById(S.sv.eid);const p=$('#prog');if(p&&ex)p.textContent=`Đã làm ${answered(ex)}/${ex.qs.length}`;clearTimeout(dT);dT=setTimeout(saveDraft,400)}
+let dT;function upd(){const ex=exById(S.sv.eid);const p=$('#prog');if(p&&ex)p.textContent=`Đã làm ${answered(ex)}/${ex.qs.length}`;if(!$('#sheetDlg').hidden&&S.bs==='qnav')ACT.qnav();clearTimeout(dT);dT=setTimeout(saveDraft,400)}
 document.addEventListener('change',async ev=>{const t=ev.target;if(t.id!=='goalIn'||!db||!S.uid)return;const g=Math.min(10,Math.max(0,+t.value||0));if(g===(+S.mine?.goal||0))return;try{await db.doc('subs/'+S.uid).update({goal:g});toast(g?'Đã lưu mục tiêu '+num(g)+' điểm.':'Đã bỏ mục tiêu.')}catch(e){toast('Chưa lưu được mục tiêu.')}});
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#dlg').hidden)$('#dlgNo').click()});
 addEventListener('claude:export',e=>{if(S.view==='results'&&S.teacher){const ex=exById(S.resEx);if(ex)e.detail.setRows('table.t',rowsFor(ex).map(r=>({'Học sinh':r.sub.name||'','Lớp':r.sub.cls||'','Điểm':num(r.sc.ten),'Nộp lúc':fmtT(r.sub.at),'Chờ chấm':String(r.sc.pending)})))}});
