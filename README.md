@@ -12,7 +12,8 @@
 - **Thư mục đề theo lớp**: sẵn thư mục Lớp 6 đến Lớp 12; trong mỗi lớp giáo viên thêm, đổi tên, xóa thư mục con (nhiều cấp), tạo đề ngay trong thư mục và chuyển đề giữa các thư mục. Xóa thư mục không xóa đề: đề và thư mục con được chuyển lên thư mục cha. Học sinh lọc đề theo lớp (tự chọn lớp theo ô “Lớp” của em).
 - Soạn đề (trắc nghiệm, tìm lỗi sai, đúng/sai nhiều ý, trả lời ngắn, tự luận), dán đề có sẵn để nhận dạng tự động, hoặc nhờ AI soạn/chuyển đề.
 - **Mẫu đề có sẵn**: THPT Quốc gia 2026 môn Tiếng Anh (40 câu, 50 phút, 6 phần theo cấu trúc Bộ GD&ĐT) và ĐGNL phần Tiếng Anh (câu 31–60, 5 phần).
-- **Nhập file Word (.docx)** theo dạng đề ĐGNL: nhận phần/hướng dẫn, đoạn văn dùng chung (hiển thị song song với câu hỏi), câu tìm lỗi sai (gạch chân + (A)–(D)), bảng đáp án, bảng từ vựng (tạo luôn bộ flashcard) và ghi chú cuối đề. Câu chưa có đáp án có thể nhờ AI giải, giáo viên duyệt lại.
+- **AI đọc cấu trúc mọi dạng đề** (`js/aiimport.js`): khi tải file Word hoặc dán đề, AI tự nhận ra đầu đề, mã đề, các phần và lời dẫn, bài đọc dùng chung, từng câu (trắc nghiệm, đúng/sai, trả lời ngắn, tự luận, tìm lỗi sai), bảng đáp án, lời giải và ghi chú — không cần theo khuôn mẫu nào. AI chỉ chỉ ra vị trí; chữ hiển thị cho học sinh được lấy lại nguyên văn từ file nên giữ nguyên in đậm, in nghiêng, gạch chân. Dòng nào AI không xếp được sẽ chép vào ô Ghi chú để thầy cô xem lại. Sau đó AI giải và điền đáp án còn thiếu (cả đúng/sai và trả lời ngắn), có nhãn để giáo viên duyệt. Khi không dùng được AI, trang tự quay về cách nhận dạng theo mẫu bên dưới.
+- **Nhận dạng theo mẫu** (khi không có AI), dạng đề ĐGNL: nhận phần/hướng dẫn, đoạn văn dùng chung (hiển thị song song với câu hỏi), câu tìm lỗi sai (gạch chân + (A)–(D)), bảng đáp án, bảng từ vựng (tạo luôn bộ flashcard) và ghi chú cuối đề. Câu chưa có đáp án có thể nhờ AI giải, giáo viên duyệt lại.
 - Học sinh làm bài, nộp và xem điểm ngay; câu sai có giải thích và link tới chuyên đề lý thuyết liên quan.
 - Giáo viên xem bài nộp, thống kê từng câu, sửa điểm, ghi lời phê.
 
@@ -37,6 +38,6 @@
 - Máy tính bảng: các mục cuộn ngang dưới tiêu đề.
 
 ## Cấu trúc
-`index.html`, `css/app.css`, `js/core.js` (trạng thái, tiện ích, chấm điểm), `js/rtbar.js` (thanh định dạng), `js/import.js` (đọc Word), `js/exams.js`, `js/folders.js`, `js/ui.js` (bảng câu hỏi, khung trượt trên điện thoại), `js/progress.js`, `js/theory.js`, `js/vocab.js`, `js/main.js`.
+`index.html`, `css/app.css`, `js/core.js` (trạng thái, tiện ích, chấm điểm), `js/rtbar.js` (thanh định dạng), `js/import.js` (đọc Word), `js/aiimport.js` (AI đọc cấu trúc đề), `js/exams.js`, `js/folders.js`, `js/ui.js` (bảng câu hỏi, khung trượt trên điện thoại), `js/progress.js`, `js/theory.js`, `js/vocab.js`, `js/main.js`.
 
 Trang chạy dưới dạng Claude artifact: lưu dữ liệu, nhận diện người dùng và gọi AI qua các capability `db`, `user`, `sample`. Đọc file Word dùng thư viện mammoth tải từ cdn.jsdelivr.net.

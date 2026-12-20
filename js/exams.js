@@ -319,8 +319,8 @@ function vEdit(){
     <label class="chk"><input type="checkbox" data-e="retry" ${e.retry?'checked':''}>Cho làm lại</label>
   </div>
   <details class="imp" ${e.qs.length&&!S.impMsg?'':'open'}><summary>Nhập đề: tải file Word, dán đề hoặc nhờ AI soạn</summary>
-    <div class="row" style="margin:6px 0 10px"><label class="btn">Tải file Word (.docx)<input type="file" id="docx" accept=".docx" hidden></label>${sample&&e.qs.length?'<button class="btn ghost" data-act="aiSolve">AI chuẩn hoá đề</button>':''}<span class="small muted">Nhận dạng: phần “Questions 31–35…”, bài đọc dùng chung, phương án trên một dòng, câu tìm lỗi sai (phần gạch chân), bảng từ vựng, bảng đáp án.</span></div>
-    <p class="small muted">Hoặc dán đề vào ô dưới rồi bấm <b>Nhận dạng đề</b>. Đánh dấu đáp án đúng bằng dấu * trước phương án, dòng “Đáp án: B”, hoặc “BẢNG ĐÁP ÁN” ở cuối. Đề không theo mẫu hoặc chỉ là một chủ đề → <b>AI soạn / chuyển đề</b>.</p>
+    <div class="row" style="margin:6px 0 10px"><label class="btn">Tải file Word (.docx)<input type="file" id="docx" accept=".docx" hidden></label>${sample&&e.qs.length?'<button class="btn ghost" data-act="aiSolve">AI chuẩn hoá đề</button>':''}<span class="small muted">${sample?'AI tự đọc cấu trúc của mọi dạng đề — không cần theo mẫu: các phần, bài đọc dùng chung, trắc nghiệm, đúng/sai, điền từ, tự luận, nhiều mã đề, bảng đáp án, lời giải. Chữ và định dạng giữ nguyên theo file.':'Nhận dạng: phần “Questions 31–35…”, bài đọc dùng chung, phương án trên một dòng, câu tìm lỗi sai (phần gạch chân), bảng từ vựng, bảng đáp án.'}</span></div>
+    <p class="small muted">Hoặc dán đề vào ô dưới rồi bấm <b>Nhận dạng đề</b>.${sample?' AI sẽ tự hiểu bố cục đề.':''} Khi không có AI: đánh dấu đáp án đúng bằng dấu * trước phương án, dòng “Đáp án: B”, hoặc “BẢNG ĐÁP ÁN” ở cuối. Đề không theo mẫu hoặc chỉ là một chủ đề → <b>AI soạn / chuyển đề</b>.</p>
     <details><summary class="small">Xem mẫu định dạng</summary><div class="fmt">${esc(SAMPLE_FMT)}</div></details>
     <textarea id="imp" rows="7" placeholder="Dán đề vào đây…"></textarea>
     <div class="row" style="margin-top:10px"><button class="btn" data-act="parse">Nhận dạng đề</button>${sample?`<button class="btn ghost" data-act="aiGen">AI soạn / chuyển đề</button><label class="row small" style="gap:6px">số câu khi soạn theo chủ đề <input id="aiN" type="number" min="1" max="40" value="10" style="width:80px"></label>`:''}</div>
@@ -350,10 +350,19 @@ function examFromText(t){
   const r=parse(t),m=headMeta(r.pre||[]);
   return{r,m,title:[m.title||r.title,m.subject&&!/tiếng anh/i.test(m.title||'')?m.subject+(m.grade?' '+m.grade.replace(/^Lớp\s*/,''):''):(m.grade&&!/lớp/i.test(m.title||'')?'Tiếng Anh '+m.grade.replace(/^Lớp\s*/,''):''),m.code?'Mã đề '+m.code:''].filter(Boolean).join(' – ')};
 }
+// any layout: Claude reads the structure (see aiimport.js); the fixed-rule reader is the fallback
+async function readExamText(text,say){
+  if(sample&&String(text).trim()){
+    try{const ex=await aiReadExam(text,(k,n)=>say(`AI đang đọc cấu trúc đề… ${k}/${n} phần`));if(ex.length)return{ex,ai:true}}
+    catch(e){console.warn('AI read',e);if(e?.code==='rate_limited')say('AI đang bận, dùng nhận dạng thường…')}
+  }
+  return{ex:splitCodes(text).map(examFromText).filter(x=>x.r.qs.length),ai:false};
+}
+const leftNote=x=>x.left&&x.left.length?'— Các dòng AI chưa xếp vào câu nào (thầy cô xem lại) —\n'+x.left.join('\n'):'';
 async function importDocx(f){
-  if(!f)return;const msg=$('#impMsg');if(msg)msg.textContent='Đang đọc file Word…';
+  if(!f)return;const say=t=>{const m=$('#impMsg');if(m)m.textContent=t};say('Đang đọc file Word…');
   try{
-    const d=await docxExam(f),texts=splitCodes(d.text),ex=texts.map(examFromText).filter(x=>x.r.qs.length);
+    const d=await docxExam(f),{ex,ai}=await readExamText(d.text,say);
     if(!ex.length&&!d.tables.length)throw new Error('empty');
     const E=S.edit;E.passages=E.passages||[];
     const blank=E.qs.length&&E.qs.every(q=>!String(q.text||'').trim()&&!(q.opts||[]).some(o=>String(o).trim()));
@@ -362,37 +371,55 @@ async function importDocx(f){
       if(blank||!E.title||E.title===TPL[E.format]?.title)E.title=f0.title||E.title;
       if(f0.m.head)E.head=f0.m.head;if(f0.m.code)E.code=f0.m.code;if(f0.m.minutes)E.minutes=f0.m.minutes;
       if(f0.m.subject&&!E.subject)E.subject=f0.m.subject;if(f0.m.grade)E.grade=f0.m.grade;
-      if(ex.length===40||f0.r.qs.length===40)E.format=E.format||'thpt';
-      E._more=ex.slice(1).map(x=>({title:x.title,head:x.m.head||'',code:x.m.code||'',minutes:x.m.minutes||E.minutes,subject:x.m.subject||E.subject,grade:x.m.grade||E.grade,qs:x.r.qs,passages:x.r.passages}));
-      if(E._more.length)S.impMsg+=` File có ${ex.length} mã đề.`}
+      if(!ai&&(ex.length===40||f0.r.qs.length===40))E.format=E.format||'thpt';
+      const extra=[f0.notes,leftNote(f0)].filter(Boolean).join('\n\n');if(extra)E.notes=[E.notes,extra].filter(Boolean).join('\n\n');
+      E._more=ex.slice(1).map(x=>({title:x.title,head:x.m.head||'',code:x.m.code||'',minutes:x.m.minutes||E.minutes,subject:x.m.subject||E.subject,grade:x.m.grade||E.grade,qs:x.r.qs,passages:x.r.passages,notes:x.notes||''}));
+      if(ai)S.impMsg=aiSummary(ex)+(f0.left?.length?` Có ${f0.left.length} dòng AI chưa xếp vào câu nào, đã chép vào ô Ghi chú.`:'');
+      else{if(sample)S.impMsg+=' (AI chưa đọc được file, đã dùng nhận dạng theo mẫu.)';if(E._more.length)S.impMsg+=` File có ${ex.length} mã đề.`}}
     const v=vocabFromTables(d.tables),extra=vocabFromLines(d.after);
     if(d.after.trim())E.notes=[E.notes,d.after.trim()].filter(Boolean).join('\n');
     const words=[...v.words,...extra];
     if(words.length){E._vocab={title:v.title&&v.title===v.title.toUpperCase()?v.title.charAt(0)+v.title.slice(1).toLowerCase().replace(/đề (\d+)/i,'Đề $1'):v.title||('Từ vựng – '+(E.title||f.name.replace(/\.docx$/i,''))),words,mk:true};S.impMsg+=` Nhận ${words.length} từ vựng.`}
     S.dirty=true;rerenderEdit();
     if(sample&&ex.length)aiNormalize();
-  }catch(e){console.error(e);if(msg)msg.textContent='Không đọc được file. Hãy dùng file .docx (Word 2007 trở lên), hoặc mở file và dán nội dung vào ô bên dưới.'}
+  }catch(e){console.error(e);say('Không đọc được file. Hãy dùng file .docx (Word 2007 trở lên), hoặc mở file và dán nội dung vào ô bên dưới.')}
+}
+// pasted text: same reader
+async function importText(txt){
+  const say=t=>{const m=$('#impMsg');if(m)m.textContent=t};
+  if(!txt.trim()){say('Hãy dán đề vào ô trên.');return}
+  const {ex,ai}=await readExamText(txt,say);
+  const r={qs:ex.flatMap(x=>x.r.qs),passages:ex.flatMap(x=>x.r.passages),title:ex[0]?.title||''};
+  if(!r.qs.length){say('Không nhận ra câu nào'+(sample?'.':' — xem lại mẫu định dạng.'));return}
+  const E=S.edit;
+  if(E.qs.length&&E.qs.every(q=>!q.text.trim())&&await ask('Thay khung đề trống bằng các câu vừa nhận dạng?','Thay khung')){E.qs=[];E.passages=[]}
+  mergeParsed(r);if(ai)S.impMsg=aiSummary(ex)+' Kiểm tra lại bên dưới.';
+  const extra=ex.map(x=>[x.notes,leftNote(x)].filter(Boolean).join('\n\n')).filter(Boolean).join('\n\n');if(extra)E.notes=[E.notes,extra].filter(Boolean).join('\n\n');
+  rerenderEdit();
+  if(ai&&r.qs.some(q=>q.nokey||!q.exp))aiNormalize();
 }
 document.addEventListener('change',e=>{if(e.target.id==='docx'&&S.edit){importDocx(e.target.files[0]);e.target.value=''}});
 // AI fills answer key / explanation / topic. It never rewrites question text, options or passages,
 // so the bold, italic and underline taken from the original file stay exactly as they were.
 async function aiSolveExam(E,onStep){
-  const todo=E.qs.filter(q=>q.type==='mc'&&q.opts.some(o=>String(o).trim())&&(q.nokey||!q.exp||!q.tag||q.tagAuto));
+  const todo=E.qs.filter(q=>(q.type==='mc'&&q.opts.some(o=>String(o).trim())||q.type==='tf'&&q.items.length||q.type==='short'&&String(q.text).trim()||q.type==='short'&&q.pid)&&(q.nokey||!q.exp||!q.tag||q.tagAuto));
   let done=0,solved=0;
   for(let k=0;k<todo.length;k+=12){
     const batch=todo.slice(k,k+12);onStep&&onStep(k,todo.length);
     const pids=[...new Set(batch.map(q=>q.pid).filter(Boolean))];
     const passTxt=pids.map(id=>{const p=(E.passages||[]).find(x=>x.id===id);return p?`[Bài đọc ${id}] ${p.title||''}\n${p.text}`:''}).join('\n\n');
-    const qTxt=batch.map(q=>`#${q.id} | Câu ${q.no||''}${q.pid?' (dựa vào bài đọc '+q.pid+')':''}${q.err?' [TÌM LỖI SAI — 4 phần gạch chân viết dạng __...__]':''}${q.nokey?'':' [ĐÃ CÓ ĐÁP ÁN: '+L[+q.key]+' — giữ nguyên, chỉ giải thích]'}\n${q.sec?'Yêu cầu: '+q.sec+'\n':''}${q.text}\n${q.opts.map((o,j)=>L[j]+'. '+o).join('\n')}`).join('\n\n');
-    const prompt=`Bạn là giáo viên Tiếng Anh giỏi, chuyên luyện thi tốt nghiệp THPT và đánh giá năng lực. Giải chính xác từng câu trắc nghiệm dưới đây (ký hiệu **đậm**, *nghiêng*, __gạch chân__ là định dạng của đề gốc).
+    const qTxt=batch.map(q=>`#${q.id} | Câu ${q.no||''}${q.pid?' (dựa vào bài đọc '+q.pid+')':''}${q.err?' [TÌM LỖI SAI — 4 phần gạch chân viết dạng __...__]':''}${q.type==='tf'?' [ĐÚNG/SAI từng ý]':q.type==='short'?' [TRẢ LỜI NGẮN]':''}${q.nokey?'':' [ĐÃ CÓ ĐÁP ÁN: '+(q.type==='mc'?L[+q.key]:q.type==='tf'?q.items.map(it=>it.a?'Đ':'S').join(''):q.key)+' — giữ nguyên, chỉ giải thích]'}\n${q.sec?'Yêu cầu: '+q.sec+'\n':''}${q.text}\n${q.type==='mc'?q.opts.map((o,j)=>L[j]+'. '+o).join('\n'):q.type==='tf'?q.items.map((it,j)=>LS[j]+') '+it.t).join('\n'):''}`).join('\n\n');
+    const prompt=`Bạn là giáo viên Tiếng Anh giỏi, chuyên luyện thi tốt nghiệp THPT và đánh giá năng lực. Giải chính xác từng câu dưới đây (ký hiệu **đậm**, *nghiêng*, __gạch chân__ là định dạng của đề gốc).
 ${passTxt?'BÀI ĐỌC:\n'+passTxt+'\n\n':''}CÂU HỎI:
 ${qTxt}
 
-Với mỗi câu: chọn 1 đáp án đúng nhất (câu đã có đáp án thì giữ nguyên đáp án đó); giải thích ngắn bằng tiếng Việt (1–2 câu: quy tắc ngữ pháp, nghĩa từ, hoặc căn cứ trong bài đọc; câu tìm lỗi sai thì nêu cách sửa); đặt chủ đề ngắn, thống nhất (vd. Điền từ – văn bản ngắn, Sắp xếp câu / hội thoại, Điền câu vào đoạn văn, Đọc hiểu – ý chính, Đọc hiểu – từ vựng, Đọc hiểu – quy chiếu, Đọc hiểu – chi tiết, Đọc hiểu – suy luận, Mệnh đề quan hệ, Cụm động từ, Từ loại, Lượng từ, Rút gọn mệnh đề, Collocation).
-Không viết lại đề. Chỉ trả về JSON: {"answers":[{"id":"mã sau dấu #","key":"A|B|C|D","exp":"...","tag":"..."}]}`;
+Với mỗi câu: câu trắc nghiệm chọn 1 đáp án đúng nhất; câu [ĐÚNG/SAI từng ý] ghi chuỗi Đ/S theo thứ tự các ý (vd "ĐSSĐ"); câu [TRẢ LỜI NGẮN] ghi đáp án ngắn, nhiều cách chấp nhận ngăn bởi | (câu đã có đáp án thì giữ nguyên); giải thích ngắn bằng tiếng Việt (1–2 câu: quy tắc ngữ pháp, nghĩa từ, hoặc căn cứ trong bài đọc; câu tìm lỗi sai thì nêu cách sửa); đặt chủ đề ngắn, thống nhất (vd. Điền từ – văn bản ngắn, Sắp xếp câu / hội thoại, Điền câu vào đoạn văn, Đọc hiểu – ý chính, Đọc hiểu – từ vựng, Đọc hiểu – quy chiếu, Đọc hiểu – chi tiết, Đọc hiểu – suy luận, Mệnh đề quan hệ, Cụm động từ, Từ loại, Lượng từ, Rút gọn mệnh đề, Collocation).
+Không viết lại đề. Chỉ trả về JSON: {"answers":[{"id":"mã sau dấu #","key":"A|B|C|D hoặc ĐSĐS hoặc đáp án ngắn","exp":"...","tag":"..."}]}`;
     const r=await sample.json(prompt,{modelTier:'complex'});
-    (r?.answers||[]).forEach(a=>{const q=E.qs.find(x=>x.id===String(a.id).replace(/^#/,''));if(!q)return;const kk=L.indexOf(String(a.key||'').trim().toUpperCase().charAt(0));
-      if(q.nokey&&kk>=0&&kk<q.opts.length){q.key=kk;q.nokey=false;q.aiKey=true;solved++}
+    (r?.answers||[]).forEach(a=>{const q=E.qs.find(x=>x.id===String(a.id).replace(/^#/,''));if(!q)return;const ks=String(a.key??'').trim(),kk=L.indexOf(ks.toUpperCase().charAt(0));
+      if(q.nokey&&q.type==='mc'&&kk>=0&&kk<q.opts.length){q.key=kk;q.nokey=false;q.aiKey=true;solved++}
+      else if(q.nokey&&q.type==='tf'){const m=ks.match(/[đsĐStTfF]/g);if(m&&m.length===q.items.length){q.items.forEach((it,i)=>it.a=/[đĐtT]/.test(m[i]));q.nokey=false;q.aiKey=true;solved++}}
+      else if(q.nokey&&q.type==='short'&&ks){q.key=ks;q.nokey=false;q.aiKey=true;solved++}
       if(!q.exp&&a.exp)q.exp=String(a.exp);if((!q.tag||q.tagAuto)&&a.tag){q.tag=String(a.tag);q.tagAuto=false}done++});
   }
   return{done,solved};

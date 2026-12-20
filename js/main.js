@@ -31,9 +31,7 @@ document.addEventListener('click',async ev=>{
     case 'delOpt':{const q=E.qs[qi],k=+b.dataset.oi;q.opts.splice(k,1);if(+q.key>=q.opts.length)q.key=Math.max(0,q.opts.length-1);else if(+q.key>k)q.key--;rerenderQs();break}
     case 'addItem':E.qs[qi].items.push({t:'',a:true});rerenderQs();break;
     case 'delItem':E.qs[qi].items.splice(+b.dataset.ii,1);rerenderQs();break;
-    case 'parse':{const r=parse($('#imp').value);if(!r.qs.length){$('#impMsg').textContent='Không nhận ra câu nào — xem lại mẫu định dạng.';return}
-      if(E.qs.length&&E.qs.every(q=>!q.text.trim())&&await ask('Thay khung đề trống bằng các câu vừa nhận dạng?','Thay khung')){E.qs=[];E.passages=[]}
-      mergeParsed(r);rerenderEdit();break}
+    case 'parse':importText($('#imp').value);break;
     case 'aiGen':aiGen();break;
     case 'save':saveExam();break;
     case 'close':if(S.dirty&&!(await ask('Đóng mà không lưu thay đổi?','Đóng')))return;S.edit=null;S.dirty=false;render();break;
@@ -69,12 +67,13 @@ document.addEventListener('input',ev=>{
   if(S.edit&&t.dataset.qi!=null&&t.closest('#qs')){
     const q=S.edit.qs[+t.dataset.qi];
     if(t.dataset.oi!=null)q.opts[+t.dataset.oi]=t.value;
-    else if(t.dataset.ii!=null){const it=q.items[+t.dataset.ii];if(t.dataset.f==='a')it.a=t.value==='1';else it.t=t.value}
+    else if(t.dataset.ii!=null){const it=q.items[+t.dataset.ii];if(t.dataset.f==='a'){it.a=t.value==='1';q.nokey=false;q.aiKey=false}else it.t=t.value}
     else if(t.dataset.f==='type'){const nq=blankQ(t.value);nq.id=q.id;nq.text=q.text;nq.exp=q.exp;S.edit.qs[+t.dataset.qi]=nq;rerenderQs();return}
     else if(t.dataset.f==='key'&&q.type==='mc'){q.key=+t.value;q.nokey=false;q.aiKey=false}
     else if(t.dataset.f==='err'){q.err=t.checked;if(q.err&&!syncErr(q))toast('Viết câu có 4 phần dạng __từ__ (A) … __từ__ (D) để tạo phương án.');rerenderQs();return}
     else if(t.dataset.f==='pid')q.pid=t.value||null;
     else if(t.dataset.f==='text'&&q.err){q.text=t.value;if(syncErr(q))document.querySelectorAll(`[data-qi="${t.dataset.qi}"][data-oi]`).forEach((x,k)=>x.value=q.opts[k]??'')}
+    else if(t.dataset.f==='key'){q.key=t.value;if(t.value.trim()){q.nokey=false;q.aiKey=false}}
     else if(t.dataset.f==='tag'){q.tag=t.value;q.tagAuto=false}
     else if(t.dataset.f==='points')q.points=+t.value;
     else q[t.dataset.f]=t.value;
