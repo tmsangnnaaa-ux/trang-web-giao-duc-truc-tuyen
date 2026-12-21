@@ -20,6 +20,8 @@ document.addEventListener('click',async ev=>{
     case 'addP':E.passages.push({id:rid(),title:'',text:''});rerenderEdit();break;
     case 'delP':{const p=E.passages[+b.dataset.pi];if(await ask('Xóa bài đọc này? Các câu thuộc bài đọc vẫn được giữ.','Xóa')){E.qs.forEach(q=>{if(q.pid===p.id)q.pid=null});E.passages.splice(+b.dataset.pi,1);rerenderEdit()}break}
     case 'aiSolve':aiSolve();break;
+    case 'aiVocab':aiVocab();break;
+    case 'vxDel':{const v=S.edit&&S.edit._vocab;if(v){v.words=v.words.filter(w=>w.id!==b.dataset.id);markDirty();rerenderEdit()}break}
     case 'edit':{const e=exById(id);S.view='editor';S.edit=JSON.parse(JSON.stringify(e));S.edit.passages=S.edit.passages||[];S.impMsg='';S.dirty=false;render();scrollTo(0,0);break}
     case 'dup':{S.view='editor';const e=JSON.parse(JSON.stringify(exById(id)));e.id=null;e.title+=' (bản sao)';e.open=false;e.qs.forEach(q=>q.id=rid());S.edit=e;S.dirty=true;render();break}
     case 'toggle':{const e=exById(id);try{await db.doc('exams/'+id).update({open:!e.open});toast(e.open?'Đã ẩn đề.':'Đã mở đề cho học sinh.')}catch(x){toast('Chưa lưu được.')}break}
@@ -67,13 +69,13 @@ document.addEventListener('input',ev=>{
   if(S.edit&&t.dataset.qi!=null&&t.closest('#qs')){
     const q=S.edit.qs[+t.dataset.qi];
     if(t.dataset.oi!=null)q.opts[+t.dataset.oi]=t.value;
-    else if(t.dataset.ii!=null){const it=q.items[+t.dataset.ii];if(t.dataset.f==='a'){it.a=t.value==='1';q.nokey=false;q.aiKey=false}else it.t=t.value}
+    else if(t.dataset.ii!=null){const it=q.items[+t.dataset.ii];if(t.dataset.f==='a'){it.a=t.value==='1';q.nokey=false;q.aiKey=false;q.aiFix=false;q.aiDoubt=''}else it.t=t.value}
     else if(t.dataset.f==='type'){const nq=blankQ(t.value);nq.id=q.id;nq.text=q.text;nq.exp=q.exp;S.edit.qs[+t.dataset.qi]=nq;rerenderQs();return}
-    else if(t.dataset.f==='key'&&q.type==='mc'){q.key=+t.value;q.nokey=false;q.aiKey=false}
+    else if(t.dataset.f==='key'&&q.type==='mc'){q.key=+t.value;q.nokey=false;q.aiKey=false;q.aiFix=false;q.aiDoubt=''}
     else if(t.dataset.f==='err'){q.err=t.checked;if(q.err&&!syncErr(q))toast('Viết câu có 4 phần dạng __từ__ (A) … __từ__ (D) để tạo phương án.');rerenderQs();return}
     else if(t.dataset.f==='pid')q.pid=t.value||null;
     else if(t.dataset.f==='text'&&q.err){q.text=t.value;if(syncErr(q))document.querySelectorAll(`[data-qi="${t.dataset.qi}"][data-oi]`).forEach((x,k)=>x.value=q.opts[k]??'')}
-    else if(t.dataset.f==='key'){q.key=t.value;if(t.value.trim()){q.nokey=false;q.aiKey=false}}
+    else if(t.dataset.f==='key'){q.key=t.value;if(t.value.trim()){q.nokey=false;q.aiKey=false;q.aiFix=false;q.aiDoubt=''}}
     else if(t.dataset.f==='tag'){q.tag=t.value;q.tagAuto=false}
     else if(t.dataset.f==='points')q.points=+t.value;
     else q[t.dataset.f]=t.value;

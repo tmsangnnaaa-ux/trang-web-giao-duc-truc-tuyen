@@ -350,3 +350,15 @@ nav button .ts,.tbar .ts{display:none}
 }
 @media(max-width:380px){.me{grid-template-columns:minmax(0,1fr)}.fgrid{grid-template-columns:minmax(0,1fr)}}
 @media(min-width:721px){.bsheet{align-items:center}.bsbox{border-radius:18px}}
+/* exam vocabulary picked by AI */
+.vxl{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.vxc{display:inline-flex;align-items:center;gap:2px;background:var(--bluesoft);color:var(--ink);border-radius:99px;padding:3px 4px 3px 12px;font-size:14px}
+.vxc .x{border:0;background:none;color:var(--mut);cursor:pointer;min-width:28px;min-height:28px;font-size:17px;border-radius:99px}
+.vxc .x:hover{color:var(--red)}
+
+/* AI check card, download bars */
+.aicard{margin:0 0 14px;border-left:4px solid var(--blue)}
+.vexp{display:flex;flex-direction:column;gap:6px;margin:0 0 16px}
+.vexp .row{margin-top:4px}
+.dlbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:14px 0 6px}
+.dlbar.hi{border-color:var(--blue);background:var(--bluesoft)}

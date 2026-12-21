@@ -210,3 +210,61 @@ function aiSummary(ex){
   const parts=[n.mc&&n.mc+' trắc nghiệm',n.tf&&n.tf+' đúng/sai',n.short&&n.short+' trả lời ngắn',n.essay&&n.essay+' tự luận'].filter(Boolean).join(', ');
   return `AI đã đọc cấu trúc đề${ex.length>1?` (${ex.length} mã đề)`:''}: ${parts}${ps?`, ${ps} bài đọc`:''}${nk?` · ${nk} câu chưa có đáp án trong file`:''}.`;
 }
+
+/* ---------- AI picks the words and phrases worth learning from an exam ----------
+   Reads the passages, questions and options, keeps the sentence each word came from as its example,
+   and gathers everything into the exam's vocabulary set (flashcards + mini tests). */
+const plainMk=s=>String(s||'').replace(/\[\/?(?:size|left|center|right|justify)(?:=\d+)?\]/g,'').replace(/\*+|__|==/g,'').trim();
+function examBlocks(E){
+  const out=[],used=new Set();
+  const qLine=q=>{const k=q.type==='mc'&&!q.nokey?` (đáp án: ${L[+q.key]})`:q.type==='short'&&q.key?` (đáp án: ${q.key})`:'';
+    return `Câu ${q.no||''}: ${plainMk(q.text)}${q.opts.length?'\n'+q.opts.map((o,j)=>L[j]+'. '+plainMk(o)).join('   '):''}${q.items.length?'\n'+q.items.map((it,j)=>LS[j]+') '+plainMk(it.t)).join('\n'):''}${k}`};
+  (E.qs||[]).forEach(q=>{
+    if(q.pid&&!used.has(q.pid)){used.add(q.pid);const k=(E.passages||[]).findIndex(p=>p.id===q.pid),p=E.passages[k];if(p)out.push(`[Bài đọc ${k+1}] ${plainMk(p.title)}\n${plainMk(p.text)}`)}
+    out.push(qLine(q));
+  });
+  (E.passages||[]).forEach((p,k)=>{if(!used.has(p.id)&&plainMk(p.text))out.push(`[Bài đọc ${k+1}] ${plainMk(p.title)}\n${plainMk(p.text)}`)});
+  return out;
+}
+async function aiExamVocab(E,onStep){
+  const blocks=examBlocks(E),parts=[];let cur='';
+  for(const b of blocks){if(cur&&cur.length+b.length>12000){parts.push(cur);cur=''}cur+=(cur?'\n\n':'')+b}
+  if(cur.trim())parts.push(cur);
+  const have=new Set([...(E._vocab?.words||[]),...((E.vocabSet&&S.vocab.find(v=>v.id===E.vocabSet)?.words)||[])].map(w=>lc(w.w)));
+  const got=[],per=Math.max(15,Math.min(35,Math.round(45/parts.length)));
+  for(let k=0;k<parts.length;k++){
+    onStep&&onStep(k,parts.length);
+    const prompt=`Bạn là giáo viên Tiếng Anh giỏi, chuyên giúp học sinh Việt Nam học từ vựng qua đề thi.
+Dưới đây là ${parts.length>1?`phần ${k+1}/${parts.length} của `:''}một đề thi${E.grade?' '+E.grade:''}${E.title?` (“${plainMk(E.title)}”)`:''}. Hãy chọn TỪ VỰNG CẦN HỌC trong đề: những từ và cụm từ học sinh cần biết để hiểu bài đọc và làm đúng các câu — từ khoá trong bài đọc, collocation, cụm động từ (phrasal verb), thành ngữ, cấu trúc cố định, từ trong phương án đúng và phương án gây nhiễu đáng học, từ cần đổi dạng (word form).
+Không chọn từ quá dễ (cấp A1–A2 thông dụng), tên riêng, số liệu. Ưu tiên cụm từ nguyên vẹn như trong đề (vd "raise awareness of", "be committed to"). Tối đa ${per} mục, không trùng với: ${[...have].slice(0,150).join(', ')||'(chưa có)'}.
+Mỗi mục: w (đúng dạng trong đề hoặc dạng gốc của cụm), pos (tiếng Anh: noun, verb, adjective, adverb, phrasal verb, noun phrase, collocation, idiom…), ipa (Anh-Anh, trong / /; với cụm dài có thể để ""), lvl (CEFR A2–C2), mean (nghĩa tiếng Việt ngắn gọn, đúng nghĩa trong ngữ cảnh của đề), ex (CHÉP NGUYÊN câu trong đề có chứa từ đó; nếu câu quá dài thì chép đoạn ngắn quanh từ), syn (1–2 từ đồng nghĩa hoặc trái nghĩa / collocation hay gặp), src (vd "Câu 12" hoặc "Bài đọc 2").
+
+ĐỀ:
+"""
+${parts[k]}
+"""
+Chỉ trả về JSON: {"words":[{"w":"","pos":"","ipa":"","lvl":"","mean":"","ex":"","syn":"","src":""}]}`;
+    const r=await sample.json(prompt,{modelTier:'default'});
+    for(const a of (Array.isArray(r?.words)?r.words:[])){
+      const w=String(a?.w||'').trim();if(!w||have.has(lc(w)))continue;have.add(lc(w));
+      const syn=[a.syn,a.src?'('+a.src+')':''].filter(x=>String(x||'').trim()).join(' ');
+      got.push(newWord({w,pos:String(a.pos||''),ipa:String(a.ipa||''),lvl:String(a.lvl||'').toUpperCase().slice(0,2),mean:String(a.mean||''),ex:String(a.ex||''),syn}));
+    }
+  }
+  return got;
+}
+const vocabTitleOf=E=>'Từ vựng – '+(plainMk(E.title)||'đề mới');
+async function aiVocab(){
+  const E=S.edit;if(!E||!sample)return;
+  if(E.subject&&!/anh|english/i.test(E.subject)){return}
+  if(!(E.qs||[]).length){toast('Đề chưa có câu nào.');return}
+  const say=t=>{S.impMsg=t;const m=$('#impMsg');if(m)m.textContent=t};const base=S.impMsg?S.impMsg+' ':'';
+  const btn=$('#aiVocabBtn');if(btn){btn.disabled=true;btn.textContent='AI đang tách từ vựng…'}
+  try{
+    const ws=await aiExamVocab(E,(k,n)=>say(`${base}AI đang tách từ vựng${n>1?` (${k+1}/${n})`:''}…`));
+    if(ws.length){if(!E._vocab)E._vocab={title:vocabTitleOf(E),words:[],mk:true,auto:true};E._vocab.words.push(...ws);E._vocab.mk=true;E._vocab.ai=(E._vocab.ai||0)+ws.length}
+    say(`${base}${ws.length?`AI đã tách ${ws.length} từ/cụm từ cần học → bộ “${E._vocab.title}”${E.vocabSet?' (thêm vào bộ từ vựng sẵn có của đề)':''}; lưu đề để học sinh học bằng flashcard.`:'AI không tìm thêm từ mới cần học.'}`);
+    S.dirty=true;
+  }catch(e){say(`${base}${e?.code==='rate_limited'?'AI đang bận':'AI chưa tách được'} từ vựng — bấm “AI tách từ vựng” để thử lại.`)}
+  rerenderEdit();
+}

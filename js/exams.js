@@ -83,7 +83,7 @@ async function submit(force){
   const old=mySub(ex.id),prev=[...(old?.prev||[]),...(old&&old.at?[{at:old.at,ten:score(ex,old).ten}]:[])].slice(-20);
   const res={prev,ans:S.ans,at:Date.now(),dur:Math.round((Date.now()-S.start)/1000),name:S.me.name.trim(),cls:S.me.cls.trim(),review:null,comment:null};
   ls.set('pt-res-'+ex.id,res);ls.del('pt-d-'+ex.id);
-  S.sv={mode:'result',eid:ex.id};S.ans={};render();scrollTo(0,0);
+  S.sv={mode:'result',eid:ex.id};S.ans={};S.justSub=ex.id;S.askedDl=null;render();scrollTo(0,0);
   try{
     if(!db||!S.uid)throw 0;
     const ref=db.doc('subs/'+S.uid),snap=await ref.get();
@@ -168,7 +168,7 @@ const blankQ=t=>({id:rid(),type:t||'mc',text:'',opts:t==='mc'||!t?['','','','']:
 function clean(q){
   const type=TYPES[q.type]?q.type:'essay';
   const o={id:q.id||rid(),type,text:String(q.text||'').trim(),opts:[],key:'',items:[],points:+String(q.points??'').replace(',','.')||1,exp:String(q.exp||''),tag:String(q.tag||'').trim(),
-    no:q.no==null?'':String(q.no).trim(),sec:String(q.sec||'').trim(),pid:q.pid||null,err:!!q.err&&type==='mc',nokey:!!q.nokey,aiKey:!!q.aiKey,tagAuto:!!q.tagAuto};
+    no:q.no==null?'':String(q.no).trim(),sec:String(q.sec||'').trim(),pid:q.pid||null,err:!!q.err&&type==='mc',nokey:!!q.nokey,aiKey:!!q.aiKey,tagAuto:!!q.tagAuto,aiChk:q.aiChk?1:0,aiFix:!!q.aiFix,aiOld:q.aiFix?String(q.aiOld||''):'',aiDoubt:q.aiDoubt?String(q.aiDoubt):''};
   if(type==='mc'){o.opts=(q.opts||[]).map(String);o.key=Math.min(Math.max(0,parseInt(q.key)||0),Math.max(0,o.opts.length-1))}
   else if(type==='tf')o.items=(q.items||[]).map(it=>({t:String(it.t||''),a:it.a===true||it.a==='true'}));
   else o.key=String(q.key??'');
@@ -287,7 +287,7 @@ function qEdit(q,i,n){
     <div class="hd"><b class="qn">Câu</b><input data-qi="${i}" data-f="no" value="${esc(q.no)}" placeholder="${i+1}" style="width:64px" aria-label="Số câu"><select data-qi="${i}" data-f="type" aria-label="Loại câu">${Object.entries(TYPES).map(([k,v])=>`<option value="${k}" ${q.type===k?'selected':''}>${v}</option>`).join('')}</select>
     ${q.type==='mc'?`<label class="chk small" style="min-height:0"><input type="checkbox" data-qi="${i}" data-f="err" ${q.err?'checked':''}>Tìm lỗi sai</label>`:''}
     <label class="row small" style="gap:6px">Điểm <input type="number" step="0.05" min="0" style="width:84px" data-qi="${i}" data-f="points" value="${esc(q.points)}"></label>
-    ${q.nokey?'<span class="tag r">Chưa có đáp án</span>':q.aiKey?'<span class="tag">AI điền đáp án – hãy kiểm tra</span>':''}
+    ${q.nokey?'<span class="tag r">Chưa có đáp án</span>':q.aiFix?`<span class="tag r">AI sửa đáp án: ${esc(q.aiOld||'?')} → ${esc(aiKeyStr(q))}</span><button class="btn ghost sm" data-act="aiRevert" data-qi="${i}">Giữ đáp án cũ ${esc(q.aiOld||'')}</button>`:q.aiDoubt?`<span class="tag r">AI nghi ngờ: AI chọn ${esc(q.aiDoubt)}</span>`:q.aiKey?'<span class="tag">AI điền đáp án – hãy kiểm tra</span>':q.aiChk?'<span class="tag">AI đã kiểm tra ✓</span>':''}
     <span style="flex:1"></span><button class="x" data-act="up" data-qi="${i}" ${i?'':'disabled'} aria-label="Lên">↑</button><button class="x" data-act="down" data-qi="${i}" ${i<n-1?'':'disabled'} aria-label="Xuống">↓</button><button class="x" data-act="delQ" data-qi="${i}" aria-label="Xóa câu">🗑</button></div>
     <textarea data-qi="${i}" data-f="text" rows="2" placeholder="Nội dung câu hỏi (gạch chân: __từ__ · in đậm: **từ**)">${esc(q.text)}</textarea>
     ${body}
@@ -301,6 +301,16 @@ function qEdit(q,i,n){
 function pEdit(p,k){return `<div class="eq"><div class="hd"><b class="qn">Bài đọc ${k+1}</b><span class="small muted">${S.edit.qs.filter(q=>q.pid===p.id).length} câu dùng bài này</span><span style="flex:1"></span><button class="x" data-act="delP" data-pi="${k}" aria-label="Xóa bài đọc">🗑</button></div>
   <input data-pi="${k}" data-pf="title" value="${esc(p.title)}" placeholder="Tiêu đề bài đọc (có thể để trống)">
   <textarea data-pi="${k}" data-pf="text" rows="6" placeholder="Dán nội dung bài đọc. Mỗi đoạn một dòng. Chỗ trống: (1) ______ · gạch chân: __từ__">${esc(p.text)}</textarea></div>`}
+function vxCard(e){
+  const set=e.vocabSet&&S.vocab.find(v=>v.id===e.vocabSet),vx=e._vocab,can=sample&&e.qs.length&&(!e.subject||/anh|english/i.test(e.subject));
+  if(!vx&&!can&&!set)return '';
+  const chips=vx?vx.words.map(w=>`<span class="vxc" title="${esc(w.mean||'')}">${esc(w.w)}<button class="x" data-act="vxDel" data-id="${esc(w.id)}" aria-label="Bỏ ${esc(w.w)}">×</button></span>`).join(''):'';
+  return `<div class="card vxcard" style="margin:12px 0"><div class="row" style="justify-content:space-between;align-items:center"><b>Từ vựng của đề</b>${can?`<button class="btn ghost sm" data-act="aiVocab" id="aiVocabBtn">AI tách từ &amp; cụm từ cần học</button>`:''}</div>
+    ${set?`<p class="small muted" style="margin:6px 0 0">Đề đang gắn bộ “${esc(set.title)}” (${set.words.length} từ). Từ mới tách được sẽ thêm vào bộ này khi lưu đề.</p>`:''}
+    ${vx?`<label class="chk" style="flex-direction:row;margin:8px 0"><input type="checkbox" data-e="_vmk" ${vx.mk?'checked':''}>Khi lưu đề, ${set?'thêm':'tạo bộ từ vựng “'+esc(vx.auto?vocabTitleOf(e):vx.title)+'” gồm'} ${vx.words.length} từ/cụm từ để học sinh học bằng flashcard và mini test</label>
+      <details${vx.words.length<=40?' open':''}><summary class="small">Xem / bỏ bớt từ (${vx.words.length})</summary><div class="vxl">${chips||'<span class="small muted">Chưa có từ nào.</span>'}</div></details>`:`<p class="small muted" style="margin:6px 0 0">AI đọc bài đọc, câu hỏi và phương án để chọn từ khoá, collocation, cụm động từ, thành ngữ… kèm nghĩa theo ngữ cảnh, phiên âm và câu ví dụ lấy từ chính đề.</p>`}
+  </div>`;
+}
 function vEdit(){
   const e=S.edit;e.passages=e.passages||[];const tot=e.qs.reduce((s,q)=>s+(+q.points||0),0),nk=e.qs.filter(q=>q.nokey).length;
   app.innerHTML=`
@@ -319,16 +329,16 @@ function vEdit(){
     <label class="chk"><input type="checkbox" data-e="retry" ${e.retry?'checked':''}>Cho làm lại</label>
   </div>
   <details class="imp" ${e.qs.length&&!S.impMsg?'':'open'}><summary>Nhập đề: tải file Word, dán đề hoặc nhờ AI soạn</summary>
-    <div class="row" style="margin:6px 0 10px"><label class="btn">Tải file Word (.docx)<input type="file" id="docx" accept=".docx" hidden></label>${sample&&e.qs.length?'<button class="btn ghost" data-act="aiSolve">AI chuẩn hoá đề</button>':''}<span class="small muted">${sample?'AI tự đọc cấu trúc của mọi dạng đề — không cần theo mẫu: các phần, bài đọc dùng chung, trắc nghiệm, đúng/sai, điền từ, tự luận, nhiều mã đề, bảng đáp án, lời giải. Chữ và định dạng giữ nguyên theo file.':'Nhận dạng: phần “Questions 31–35…”, bài đọc dùng chung, phương án trên một dòng, câu tìm lỗi sai (phần gạch chân), bảng từ vựng, bảng đáp án.'}</span></div>
+    <div class="row" style="margin:6px 0 10px"><label class="btn">Tải file Word (.docx)<input type="file" id="docx" accept=".docx" hidden></label>${sample&&e.qs.length?'<button class="btn ghost" data-act="aiSolve">AI giải &amp; kiểm tra đáp án</button>':''}<span class="small muted">${sample?'AI tự đọc cấu trúc của mọi dạng đề — không cần theo mẫu: các phần, bài đọc dùng chung, trắc nghiệm, đúng/sai, điền từ, tự luận, nhiều mã đề, bảng đáp án, lời giải. Chữ và định dạng giữ nguyên theo file.':'Nhận dạng: phần “Questions 31–35…”, bài đọc dùng chung, phương án trên một dòng, câu tìm lỗi sai (phần gạch chân), bảng từ vựng, bảng đáp án.'}</span></div>
     <p class="small muted">Hoặc dán đề vào ô dưới rồi bấm <b>Nhận dạng đề</b>.${sample?' AI sẽ tự hiểu bố cục đề.':''} Khi không có AI: đánh dấu đáp án đúng bằng dấu * trước phương án, dòng “Đáp án: B”, hoặc “BẢNG ĐÁP ÁN” ở cuối. Đề không theo mẫu hoặc chỉ là một chủ đề → <b>AI soạn / chuyển đề</b>.</p>
     <details><summary class="small">Xem mẫu định dạng</summary><div class="fmt">${esc(SAMPLE_FMT)}</div></details>
     <textarea id="imp" rows="7" placeholder="Dán đề vào đây…"></textarea>
     <div class="row" style="margin-top:10px"><button class="btn" data-act="parse">Nhận dạng đề</button>${sample?`<button class="btn ghost" data-act="aiGen">AI soạn / chuyển đề</button><label class="row small" style="gap:6px">số câu khi soạn theo chủ đề <input id="aiN" type="number" min="1" max="40" value="10" style="width:80px"></label>`:''}</div>
     <p id="impMsg" class="small" style="margin:8px 0 0;color:var(--blue)">${esc(S.impMsg||'')}</p>
   </details>
-  ${nk?`<div class="note" style="border-radius:10px;margin:12px 0;text-align:left"><b>${nk} câu chưa có đáp án.</b> Chọn đáp án ở từng câu${sample?', hoặc để AI giải và điền đáp án kèm giải thích (thầy cô kiểm tra lại trước khi mở đề).':'.'} ${sample?`<button class="btn sm" data-act="aiSolve" id="aiSolveBtn">AI chuẩn hoá: giải &amp; điền đáp án</button>`:''}</div>`:''}
+  ${nk?`<div class="note" style="border-radius:10px;margin:12px 0;text-align:left"><b>${nk} câu chưa có đáp án.</b> Chọn đáp án ở từng câu${sample?', hoặc để AI giải và điền đáp án kèm giải thích (thầy cô kiểm tra lại trước khi mở đề).':'.'} ${sample?`<button class="btn sm" data-act="aiSolve" id="aiSolveBtn">AI giải, điền đáp án &amp; lời giải</button>`:''}</div>`:''}
   ${e._more&&e._more.length?`<div class="note" style="border-radius:10px;margin:12px 0;text-align:left"><b>File có ${e._more.length+1} mã đề:</b> ${[e.code||'1',...e._more.map(x=>x.code||'?')].map(esc).join(', ')}. Đang mở mã ${esc(e.code||'đầu tiên')}; khi bấm <b>Lưu đề</b>, ${e._more.length} mã còn lại (${e._more.map(x=>x.qs.length+' câu').join(', ')}) cũng được lưu thành đề riêng trong cùng thư mục, cùng cài đặt.</div>`:''}
-  ${e._vocab?`<label class="chk card" style="flex-direction:row;margin:12px 0"><input type="checkbox" data-e="_vmk" ${e._vocab.mk?'checked':''}>Khi lưu đề, tạo bộ từ vựng “${esc(e._vocab.title)}” (${e._vocab.words.length} từ) để học sinh học bằng flashcard</label>`:''}
+  ${vxCard(e)}
   <h3 style="margin:22px 0 4px">Bài đọc dùng chung</h3><p class="small muted" style="margin:0">Bài đọc hiện bên cạnh các câu hỏi của nó (màn hình rộng) để học sinh vừa đọc vừa làm.</p>
   <div id="ps">${e.passages.map(pEdit).join('')}</div><button class="btn ghost sm" data-act="addP">+ Bài đọc</button>
   <h3 style="margin:22px 0 4px">Câu hỏi</h3>
@@ -381,7 +391,7 @@ async function importDocx(f){
     const words=[...v.words,...extra];
     if(words.length){E._vocab={title:v.title&&v.title===v.title.toUpperCase()?v.title.charAt(0)+v.title.slice(1).toLowerCase().replace(/đề (\d+)/i,'Đề $1'):v.title||('Từ vựng – '+(E.title||f.name.replace(/\.docx$/i,''))),words,mk:true};S.impMsg+=` Nhận ${words.length} từ vựng.`}
     S.dirty=true;rerenderEdit();
-    if(sample&&ex.length)aiNormalize();
+    if(sample&&ex.length)(async()=>{await aiNormalize();await aiVocab()})();
   }catch(e){console.error(e);say('Không đọc được file. Hãy dùng file .docx (Word 2007 trở lên), hoặc mở file và dán nội dung vào ô bên dưới.')}
 }
 // pasted text: same reader
@@ -396,41 +406,84 @@ async function importText(txt){
   mergeParsed(r);if(ai)S.impMsg=aiSummary(ex)+' Kiểm tra lại bên dưới.';
   const extra=ex.map(x=>[x.notes,leftNote(x)].filter(Boolean).join('\n\n')).filter(Boolean).join('\n\n');if(extra)E.notes=[E.notes,extra].filter(Boolean).join('\n\n');
   rerenderEdit();
-  if(ai&&r.qs.some(q=>q.nokey||!q.exp))aiNormalize();
+  if(sample&&r.qs.length)(async()=>{await aiNormalize();await aiVocab()})();
 }
 document.addEventListener('change',e=>{if(e.target.id==='docx'&&S.edit){importDocx(e.target.files[0]);e.target.value=''}});
-// AI fills answer key / explanation / topic. It never rewrites question text, options or passages,
-// so the bold, italic and underline taken from the original file stay exactly as they were.
+// AI solves every question on its own (it is NOT shown the current key), then compares.
+// Missing keys are filled; a key the AI disagrees with is corrected and flagged (old key kept in aiOld so the
+// teacher can switch back with one click). Question text, options and passages are never rewritten.
+const AI_WARN=/cho sẵn|ghi sẵn|được cung cấp|Lưu ý|LƯU Ý|có vẻ sai/;
+function aiKeyStr(q){return q.type==='mc'?L[+q.key]:q.type==='tf'?q.items.map(it=>it.a?'Đ':'S').join(''):String(q.key||'')}
+function aiApply(q,a,st){
+  const ks=String(a.key??'').trim(),conf=String(a.conf||'').toLowerCase(),sure=!/thấp|low/.test(conf),exp=String(a.exp||'').trim();
+  let agree=false,newKey=null;
+  if(q.type==='mc'){const kk=L.indexOf(ks.replace(/[^A-Ha-h]/g,'').toUpperCase().charAt(0));if(kk<0||kk>=q.opts.length)return;
+    if(q.nokey){q.key=kk;q.nokey=false;q.aiKey=true;st.filled++}else if(+q.key===kk)agree=true;else newKey=kk}
+  else if(q.type==='tf'){const m=ks.match(/[đsĐStTfF]/g);if(!m||m.length!==q.items.length)return;const v=m.map(c=>/[đĐtT]/.test(c));
+    if(q.nokey){q.items.forEach((it,i)=>it.a=v[i]);q.nokey=false;q.aiKey=true;st.filled++}else if(q.items.every((it,i)=>it.a===v[i]))agree=true;else newKey=v}
+  else if(q.type==='short'){if(!ks)return;
+    if(q.nokey){q.key=ks;q.nokey=false;q.aiKey=true;st.filled++}
+    else if(ks.split('|').map(norm).some(x=>String(q.key||'').split('|').map(norm).includes(x)))agree=true;
+    else{q.aiDoubt=ks;st.doubt++}}
+  if(newKey!=null&&st.verify){st.verify.push({q,a,newKey});return}
+  if(newKey!=null){
+    if(sure){q.aiOld=aiKeyStr(q);if(q.type==='mc')q.key=newKey;else q.items.forEach((it,i)=>it.a=newKey[i]);q.aiFix=true;q.aiKey=true;delete q.aiDoubt;if(exp)q.exp=exp;st.fixed++}
+    else{q.aiDoubt=q.type==='mc'?L[newKey]:newKey.map(x=>x?'Đ':'S').join('');st.doubt++}
+  }
+  if(agree){delete q.aiDoubt;st.ok++}
+  q.aiChk=1;
+  if(exp&&(!q.exp||AI_WARN.test(q.exp)))q.exp=exp;
+  if((!q.tag||q.tagAuto)&&a.tag){q.tag=String(a.tag);q.tagAuto=false}
+}
 async function aiSolveExam(E,onStep){
-  const todo=E.qs.filter(q=>(q.type==='mc'&&q.opts.some(o=>String(o).trim())||q.type==='tf'&&q.items.length||q.type==='short'&&String(q.text).trim()||q.type==='short'&&q.pid)&&(q.nokey||!q.exp||!q.tag||q.tagAuto));
-  let done=0,solved=0;
-  for(let k=0;k<todo.length;k+=12){
-    const batch=todo.slice(k,k+12);onStep&&onStep(k,todo.length);
+  const todo=E.qs.filter(q=>q.type==='mc'&&q.opts.filter(o=>String(o).trim()).length>1||q.type==='tf'&&q.items.length||q.type==='short'&&(String(q.text).trim()||q.pid));
+  const st={done:0,solved:0,filled:0,fixed:0,doubt:0,ok:0};
+  for(let k=0;k<todo.length;k+=10){
+    const batch=todo.slice(k,k+10);onStep&&onStep(k,todo.length);
     const pids=[...new Set(batch.map(q=>q.pid).filter(Boolean))];
     const passTxt=pids.map(id=>{const p=(E.passages||[]).find(x=>x.id===id);return p?`[Bài đọc ${id}] ${p.title||''}\n${p.text}`:''}).join('\n\n');
-    const qTxt=batch.map(q=>`#${q.id} | Câu ${q.no||''}${q.pid?' (dựa vào bài đọc '+q.pid+')':''}${q.err?' [TÌM LỖI SAI — 4 phần gạch chân viết dạng __...__]':''}${q.type==='tf'?' [ĐÚNG/SAI từng ý]':q.type==='short'?' [TRẢ LỜI NGẮN]':''}${q.nokey?'':' [ĐÃ CÓ ĐÁP ÁN: '+(q.type==='mc'?L[+q.key]:q.type==='tf'?q.items.map(it=>it.a?'Đ':'S').join(''):q.key)+' — giữ nguyên, chỉ giải thích]'}\n${q.sec?'Yêu cầu: '+q.sec+'\n':''}${q.text}\n${q.type==='mc'?q.opts.map((o,j)=>L[j]+'. '+o).join('\n'):q.type==='tf'?q.items.map((it,j)=>LS[j]+') '+it.t).join('\n'):''}`).join('\n\n');
-    const prompt=`Bạn là giáo viên Tiếng Anh giỏi, chuyên luyện thi tốt nghiệp THPT và đánh giá năng lực. Giải chính xác từng câu dưới đây (ký hiệu **đậm**, *nghiêng*, __gạch chân__ là định dạng của đề gốc).
+    const qTxt=batch.map(q=>`#${q.id} | Câu ${q.no||''}${q.pid?' (dựa vào bài đọc '+q.pid+')':''}${q.err?' [TÌM LỖI SAI — 4 phần gạch chân viết dạng __...__]':''}${q.type==='tf'?' [ĐÚNG/SAI từng ý]':q.type==='short'?' [TRẢ LỜI NGẮN]':''}\n${q.sec?'Yêu cầu: '+q.sec+'\n':''}${q.text}\n${q.type==='mc'?q.opts.map((o,j)=>L[j]+'. '+o).join('\n'):q.type==='tf'?q.items.map((it,j)=>LS[j]+') '+it.t).join('\n'):''}`).join('\n\n');
+    const prompt=`Bạn là giáo viên ${E.subject||'Tiếng Anh'} giỏi, chuyên luyện thi tốt nghiệp THPT và đánh giá năng lực. Hãy TỰ GIẢI chính xác từng câu dưới đây (ký hiệu **đậm**, *nghiêng*, __gạch chân__ là định dạng của đề gốc).
 ${passTxt?'BÀI ĐỌC:\n'+passTxt+'\n\n':''}CÂU HỎI:
 ${qTxt}
 
-Với mỗi câu: câu trắc nghiệm chọn 1 đáp án đúng nhất; câu [ĐÚNG/SAI từng ý] ghi chuỗi Đ/S theo thứ tự các ý (vd "ĐSSĐ"); câu [TRẢ LỜI NGẮN] ghi đáp án ngắn, nhiều cách chấp nhận ngăn bởi | (câu đã có đáp án thì giữ nguyên); giải thích ngắn bằng tiếng Việt (1–2 câu: quy tắc ngữ pháp, nghĩa từ, hoặc căn cứ trong bài đọc; câu tìm lỗi sai thì nêu cách sửa); đặt chủ đề ngắn, thống nhất (vd. Điền từ – văn bản ngắn, Sắp xếp câu / hội thoại, Điền câu vào đoạn văn, Đọc hiểu – ý chính, Đọc hiểu – từ vựng, Đọc hiểu – quy chiếu, Đọc hiểu – chi tiết, Đọc hiểu – suy luận, Mệnh đề quan hệ, Cụm động từ, Từ loại, Lượng từ, Rút gọn mệnh đề, Collocation).
-Không viết lại đề. Chỉ trả về JSON: {"answers":[{"id":"mã sau dấu #","key":"A|B|C|D hoặc ĐSĐS hoặc đáp án ngắn","exp":"...","tag":"..."}]}`;
+Cách làm cho mỗi câu: đọc kỹ yêu cầu (CLOSEST/OPPOSITE, NOT/TRUE, refers to, best fits…), đối chiếu với bài đọc hoặc quy tắc ngữ pháp, loại trừ từng phương án sai rồi mới chọn.
+- Trắc nghiệm: chọn 1 đáp án đúng nhất (A/B/C/D).
+- [ĐÚNG/SAI từng ý]: chuỗi Đ/S theo thứ tự các ý (vd "ĐSSĐ").
+- [TRẢ LỜI NGẮN]: đáp án ngắn, nhiều cách chấp nhận ngăn bởi |.
+- exp: lời giải bằng tiếng Việt, 1–3 câu: vì sao đáp án đúng (quy tắc ngữ pháp, nghĩa từ, hoặc dẫn chứng trong bài đọc) và vì sao các phương án khác sai; câu tìm lỗi sai thì nêu cách sửa. Không nhắc tới "đáp án cho sẵn".
+- conf: "cao" nếu chắc chắn, "vừa", hoặc "thấp" nếu câu mơ hồ.
+- tag: chủ đề ngắn, thống nhất (vd. Điền từ – văn bản ngắn, Sắp xếp câu / hội thoại, Điền câu vào đoạn văn, Đọc hiểu – ý chính, Đọc hiểu – từ vựng, Đọc hiểu – quy chiếu, Đọc hiểu – chi tiết, Đọc hiểu – suy luận, Mệnh đề quan hệ, Cụm động từ, Từ loại, Lượng từ, Rút gọn mệnh đề, Collocation).
+Không viết lại đề. Chỉ trả về JSON: {"answers":[{"id":"mã sau dấu #","key":"…","conf":"cao|vừa|thấp","exp":"…","tag":"…"}]}`;
     const r=await sample.json(prompt,{modelTier:'complex'});
-    (r?.answers||[]).forEach(a=>{const q=E.qs.find(x=>x.id===String(a.id).replace(/^#/,''));if(!q)return;const ks=String(a.key??'').trim(),kk=L.indexOf(ks.toUpperCase().charAt(0));
-      if(q.nokey&&q.type==='mc'&&kk>=0&&kk<q.opts.length){q.key=kk;q.nokey=false;q.aiKey=true;solved++}
-      else if(q.nokey&&q.type==='tf'){const m=ks.match(/[đsĐStTfF]/g);if(m&&m.length===q.items.length){q.items.forEach((it,i)=>it.a=/[đĐtT]/.test(m[i]));q.nokey=false;q.aiKey=true;solved++}}
-      else if(q.nokey&&q.type==='short'&&ks){q.key=ks;q.nokey=false;q.aiKey=true;solved++}
-      if(!q.exp&&a.exp)q.exp=String(a.exp);if((!q.tag||q.tagAuto)&&a.tag){q.tag=String(a.tag);q.tagAuto=false}done++});
+    st.verify=[];
+    (r?.answers||[]).forEach(a=>{const q=E.qs.find(x=>x.id===String(a.id).replace(/^#/,''));if(!q)return;aiApply(q,a,st);st.done++});
+    // a disagreement with the stored key is looked at a second time, both answers side by side, before anything changes
+    const V=st.verify;st.verify=null;
+    if(V.length){
+      const show=v=>v.q.type==='mc'?L[v.newKey]:v.newKey.map(x=>x?'Đ':'S').join('');
+      const vTxt=V.map(v=>{const q=v.q;return `#${q.id} | Câu ${q.no||''}${q.pid?' (bài đọc '+q.pid+')':''}${q.err?' [TÌM LỖI SAI]':''}${q.type==='tf'?' [ĐÚNG/SAI từng ý]':''}\n${q.sec?'Yêu cầu: '+q.sec+'\n':''}${q.text}\n${q.type==='mc'?q.opts.map((o,j)=>L[j]+'. '+o).join('\n'):q.items.map((it,j)=>LS[j]+') '+it.t).join('\n')}\nĐáp án đang lưu: ${aiKeyStr(q)} · Một lời giải khác cho ra: ${show(v)}`}).join('\n\n');
+      let r2=null;
+      try{r2=await sample.json(`Bạn là giám khảo chấm thi ${E.subject||'Tiếng Anh'} rất cẩn thận. Với mỗi câu dưới đây có hai đáp án mâu thuẫn. Hãy đọc lại kỹ yêu cầu, bài đọc và từng phương án, rồi quyết định đáp án ĐÚNG (có thể là một trong hai hoặc phương án khác).
+${passTxt?'BÀI ĐỌC:\n'+passTxt+'\n\n':''}${vTxt}
+
+Chỉ trả về JSON: {"answers":[{"id":"mã sau dấu #","key":"đáp án đúng","conf":"cao|vừa|thấp","exp":"lời giải tiếng Việt 1–3 câu: vì sao đúng, vì sao phương án kia sai"}]}`,{modelTier:'complex'})}catch(e){}
+      V.forEach(v=>{const a2=(r2?.answers||[]).find(x=>String(x.id).replace(/^#/,'')===v.q.id);
+        const k2=String(a2?.key??'').trim(),same=v.q.type==='mc'?L.indexOf(k2.replace(/[^A-Ha-h]/g,'').toUpperCase().charAt(0))===v.newKey:(k2.match(/[đsĐStTfF]/g)||[]).map(c=>/[đĐtT]/.test(c)).join()===v.newKey.join();
+        if(a2&&same)aiApply(v.q,{...a2,conf:/thấp/.test(String(a2.conf||''))||/thấp/.test(String(v.a.conf||''))?'thấp':'cao'},st);
+        else if(a2&&k2)aiApply(v.q,{...a2,conf:'thấp'},st);
+        else aiApply(v.q,{...v.a,conf:'thấp'},st)});
+    }
   }
-  return{done,solved};
+  st.solved=st.filled;return st;
 }
 async function aiNormalize(){
   const E=S.edit;if(!sample){toast('Cần đăng nhập Claude để dùng AI.');return}
   const all=[E,...(E._more||[])],btn=$('#aiSolveBtn');if(btn)btn.disabled=true;
   const say=t=>{S.impMsg=t;const m=$('#impMsg');if(m)m.textContent=t};
-  let solved=0,done=0;const base=S.impMsg||'';
-  try{for(let i=0;i<all.length;i++){const r=await aiSolveExam(all[i],(k,n)=>say(`${base} AI đang chuẩn hoá${all.length>1?' mã '+(all[i].code||i+1):''}: ${k}/${n} câu…`));solved+=r.solved;done+=r.done}
-    say(`${base} AI đã chuẩn hoá ${done} câu${solved?`, điền đáp án cho ${solved} câu (nhãn “AI điền đáp án” — thầy cô kiểm tra lại trước khi mở đề)`:''}. Câu chữ và định dạng in đậm, nghiêng, gạch chân giữ nguyên theo file gốc.`)}
+  let solved=0,done=0,fixed=0,doubt=0;const base=(S.impMsg||'').replace(/\s*AI (đã|đang) (chuẩn hoá|giải|kiểm tra)[\s\S]*$/,'');
+  try{for(let i=0;i<all.length;i++){const r=await aiSolveExam(all[i],(k,n)=>say(`${base} AI đang giải & kiểm tra đáp án${all.length>1?' mã '+(all[i].code||i+1):''}: ${k}/${n} câu…`));solved+=r.filled;done+=r.done;fixed+=r.fixed;doubt+=r.doubt;all[i].aiChecked=Date.now()}
+    say(`${base} AI đã tự giải ${done} câu${solved?`, điền đáp án cho ${solved} câu`:''}${fixed?`, sửa ${fixed} đáp án sai (nhãn đỏ “AI sửa đáp án” — bấm để giữ đáp án cũ nếu cần)`:''}${doubt?`, ${doubt} câu AI chưa chắc (nhãn “AI nghi ngờ”)`:''}; lời giải đã ghi vào từng câu. Câu chữ và định dạng giữ nguyên theo file gốc.`)}
   catch(e){say(`${base} ${e?.code==='rate_limited'?'AI đang bận':'AI chưa chuẩn hoá xong'} (${done} câu đã xong) — bấm “AI chuẩn hoá” để làm tiếp.`)}
   S.dirty=true;rerenderEdit();
 }
@@ -438,13 +491,16 @@ const aiSolve=aiNormalize;
 async function saveExam(){
   const e=S.edit;if(!e.title.trim()){toast('Hãy đặt tên đề.');return}
   if(!db){toast('Chưa kết nối kho dữ liệu, chưa lưu được.');return}
-  const bad=e.qs.findIndex(q=>!q.text.trim()&&!q.pid||(q.type==='mc'&&q.opts.filter(o=>o.trim()).length<2)||(q.type==='tf'&&!q.items.length));
+  const bad=e.qs.findIndex(q=>!q.text.trim()&&!q.pid&&!(q.opts||[]).some(o=>String(o).trim())||(q.type==='mc'&&q.opts.filter(o=>o.trim()).length<2)||(q.type==='tf'&&!q.items.length));
   if(bad>=0&&!(await ask(`Câu ${qNo(e.qs[bad],bad)} còn thiếu nội dung hoặc phương án. Vẫn lưu?`,'Vẫn lưu')))return;
   const nk=e.qs.filter(q=>q.nokey).length;
   if(nk&&e.open&&!(await ask(`${nk} câu chưa có đáp án nhưng đề đang mở cho học sinh. Vẫn lưu?`,'Vẫn lưu')))return;
   const id=e.id||rid();const body=JSON.parse(JSON.stringify({...e,qs:e.qs.map(clean),minutes:+e.minutes||0,at:Date.now()}));delete body.id;delete body._vocab;delete body._more;
   try{
-    if(e._vocab&&e._vocab.mk&&!e.vocabSet){const vid=rid();await db.doc('vocab/'+vid).set({title:e._vocab.title,desc:'Từ vựng đi kèm '+e.title,level:'',open:true,words:e._vocab.words,at:Date.now()});body.vocabSet=vid;e.vocabSet=vid;delete e._vocab;toast('Đã tạo bộ từ vựng.')}
+    const vset=e.vocabSet&&S.vocab.find(v=>v.id===e.vocabSet);
+    if(e._vocab&&e._vocab.mk&&vset){const have=new Set(vset.words.map(w=>lc(w.w))),add=e._vocab.words.filter(w=>w.w&&!have.has(lc(w.w)));
+      if(add.length){const vb=JSON.parse(JSON.stringify({...vset,words:[...vset.words,...add],at:Date.now()}));delete vb.id;await db.doc('vocab/'+vset.id).set(vb);toast(`Đã thêm ${add.length} từ vào bộ từ vựng của đề.`)}delete e._vocab}
+    else if(e._vocab&&e._vocab.mk&&e._vocab.words.length){const vid=rid();await db.doc('vocab/'+vid).set({title:e._vocab.auto?vocabTitleOf(e):e._vocab.title,desc:'Từ vựng đi kèm '+e.title,level:'',open:true,words:e._vocab.words,at:Date.now()});body.vocabSet=vid;e.vocabSet=vid;delete e._vocab;toast('Đã tạo bộ từ vựng.')}
     await db.doc('exams/'+id).set(body);S.edit.id=id;
     if(e._more&&e._more.length){const n=e._more.length;for(const x of e._more){const xid=rid();const xb=JSON.parse(JSON.stringify({...body,...x,qs:x.qs.map(clean),passages:x.passages||[],at:Date.now()}));delete xb._more;await db.doc('exams/'+xid).set(xb)}delete e._more;toast(`Đã lưu ${n+1} mã đề.`)}S.dirty=false;toast('Đã lưu đề.');const d=$('#dirty');if(d)d.textContent='Đã lưu';
   }catch(err){toast(err?.code==='quota_exceeded'?'Kho dữ liệu đã đầy.':'Lưu chưa được, thử lại.')}
